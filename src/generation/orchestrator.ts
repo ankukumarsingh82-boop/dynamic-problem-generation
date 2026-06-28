@@ -146,11 +146,6 @@ export async function generateFromTeacherForm(
   } catch (saveErr) {
     const saveMessage = saveErr instanceof Error ? saveErr.message : String(saveErr);
     console.error("Failed to save generation session:", saveMessage);
-    if (!generated.length) {
-      lastError = lastError
-        ? `${lastError} (Session also failed to save: ${saveMessage})`
-        : `Database save failed: ${saveMessage}. Check DATABASE_URL (use file:./prisma/dev.db).`;
-    }
   }
 
   return {

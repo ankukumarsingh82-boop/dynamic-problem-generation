@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
-import type { GenerateResponse, GeneratedQuestionDraft, TeacherGenerateForm } from "@/generation/types";
+import { isDatabasePersistEnabled } from "@/lib/db/persist";
+import type { GeneratedQuestionDraft, TeacherGenerateForm } from "@/generation/types";
 import { shouldAutoApprove } from "@/generation/validate/mpg-scorer";
 import type { KbQuestionEnriched } from "@/generation/types";
 
@@ -13,6 +14,10 @@ export async function saveGenerationSession(opts: {
   failedCount: number;
   elapsedMs: number;
 }) {
+  if (!isDatabasePersistEnabled()) {
+    return;
+  }
+
   await prisma.generationSession.create({
     data: {
       id: opts.sessionId,

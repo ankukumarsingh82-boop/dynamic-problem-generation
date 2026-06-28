@@ -20,7 +20,7 @@ if [[ -f .env ]]; then
       echo "  skip $key (local SQLite)"
       continue
     fi
-    printf '%s' "$val" | npx vercel env add "$key" production preview development --force 2>/dev/null \
+    npx vercel env add "$key" production --value "$val" --yes --force --sensitive 2>/dev/null \
       && echo "  ✓ $key" || echo "  · $key (already set or skipped)"
   done < .env
 else

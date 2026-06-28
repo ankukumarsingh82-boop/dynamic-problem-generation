@@ -2,13 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { MathText } from "@/components/MathText";
+import { truncateMathText } from "@/lib/math/truncate-math";
 import type { Difficulty, QuestionTypeFilter } from "@/generation/types";
 import type { KbQuestion } from "@/lib/kb/client";
-
-function truncate(text: string, max = 200) {
-  const t = text.trim();
-  return t.length <= max ? t : `${t.slice(0, max)}…`;
-}
 
 export function ReferenceQuestionList({
   documentId,
@@ -88,7 +84,7 @@ export function ReferenceQuestionList({
                 )}
               </div>
               <p className="mt-2 text-slate-700">
-                <MathText text={truncate(q.body)} />
+                <MathText text={truncateMathText(q.body)} />
               </p>
             </li>
           );

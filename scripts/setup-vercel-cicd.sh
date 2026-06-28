@@ -84,7 +84,7 @@ if [[ -f .env ]]; then
     val="${line#*=}"
     val="${val%\"}"; val="${val#\"}"
     [[ "$key" == "DATABASE_URL" && "$val" == file:* ]] && continue
-    printf '%s' "$val" | npx vercel env add "$key" production preview development --force 2>/dev/null \
+    npx vercel env add "$key" production --value "$val" --yes --force --sensitive 2>/dev/null \
       && echo "  ✓ $key" || echo "  · $key"
   done < .env
 fi

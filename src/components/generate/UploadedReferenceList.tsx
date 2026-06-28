@@ -1,12 +1,8 @@
 "use client";
 
 import { MathText } from "@/components/MathText";
+import { truncateMathText } from "@/lib/math/truncate-math";
 import type { UploadedReference } from "@/generation/types";
-
-function truncate(text: string, max = 200) {
-  const t = text.trim();
-  return t.length <= max ? t : `${t.slice(0, max)}…`;
-}
 
 export function UploadedReferenceList({
   references,
@@ -85,14 +81,14 @@ export function UploadedReferenceList({
                 </p>
               ) : null}
               <p className="mt-2 text-slate-700">
-                <MathText text={truncate(q.body)} />
+                <MathText text={truncateMathText(q.body)} />
               </p>
               {q.options?.length ? (
                 <ul className="mt-2 space-y-0.5 text-xs text-slate-600">
                   {q.options.map((o) => (
                     <li key={o.key}>
                       <span className="font-medium">{o.key})</span>{" "}
-                      <MathText text={truncate(o.text, 120)} />
+                      <MathText text={truncateMathText(o.text, 120)} />
                     </li>
                   ))}
                 </ul>

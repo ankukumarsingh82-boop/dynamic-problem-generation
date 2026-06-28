@@ -113,8 +113,22 @@ export async function generateQuestionDraft(opts: {
       "\n\nCRITICAL: Output MUST be question_type mcq with exactly 4 options (keys A-D) and correct_option set.";
   }
 
-  const raw = await chatCompletion({ system: SYSTEM, user, temperature: 0.45 });
-  const parsed = JSON.parse(stripJsonFences(raw)) as Partial<GeneratedQuestionDraft>;
+  const raw = await chatCompletion({
+    system: SYSTEM,
+    user,
+    temperature: 0.45,
+    maxTokens: 4096,
+  });
+  const cleaned = stripJsonFences(raw);
+  if (!cleaned) {
+    throw new Error("Model returned an empty response. Try generating again.");
+  }
+  let parsed: Partial<GeneratedQuestionDraft>;
+  try {
+    parsed = JSON.parse(cleaned) as Partial<GeneratedQuestionDraft>;
+  } catch {
+    throw new Error("Model returned invalid JSON. Try generating again.");
+  }
 
   const requestedMcq = problemRequest.question_type === "mcq";
 
