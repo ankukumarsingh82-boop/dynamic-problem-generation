@@ -13,6 +13,7 @@ export async function blobSaveWorksheet(doc: WorksheetDocument): Promise<void> {
   await put(pathname(doc.id), JSON.stringify(doc), {
     access: "private",
     addRandomSuffix: false,
+    allowOverwrite: true,
     contentType: "application/json",
   });
 }

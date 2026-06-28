@@ -30,11 +30,15 @@ export async function PATCH(
     sections?: WorksheetSection[];
   };
 
-  const updated = await updateWorksheet(id, {
-    title: body.title,
-    instructions: body.instructions,
-    sections: body.sections,
-  });
-
-  return NextResponse.json(updated);
+  try {
+    const updated = await updateWorksheet(id, {
+      title: body.title,
+      instructions: body.instructions,
+      sections: body.sections,
+    });
+    return NextResponse.json(updated);
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Failed to update worksheet";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }
