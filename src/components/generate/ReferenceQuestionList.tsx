@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { KbQuestionCard } from "@/components/kb-picker/KbQuestionCard";
 import type { Difficulty, QuestionTypeFilter } from "@/generation/types";
 import type { KbQuestion } from "@/lib/kb/client";
+import { fromKbQuestion } from "@/lib/worksheet/normalize";
 
 export function ReferenceQuestionList({
   documentId,
@@ -58,6 +59,11 @@ export function ReferenceQuestionList({
               <KbQuestionCard
                 question={q}
                 showDevCorrect={false}
+                cartSnapshot={
+                  q.question_id
+                    ? fromKbQuestion(q, { documentId, chapterNumber })
+                    : null
+                }
                 actions={
                   q.question_id ? (
                     <label className="flex items-center gap-1 text-xs font-medium text-brand">

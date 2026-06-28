@@ -18,27 +18,41 @@
 
 import Link from "next/link";
 import { KbPickerPanel } from "@/components/kb-picker/KbPickerPanel";
+import { KbQuestionCard } from "@/components/kb-picker/KbQuestionCard";
 import { TeacherShell } from "@/components/teacher/TeacherShell";
 import type { KbQuestion } from "@/lib/kb/client";
+import { fromKbQuestion } from "@/lib/worksheet/normalize";
 
 export default function KbPickerPage() {
-  const renderQuestionActions = (
+  const renderQuestionCard = (
     question: KbQuestion,
     ctx: { documentId: string; chapterNumber: string }
   ) => {
-    if (!question.question_id) return null;
-    const params = new URLSearchParams();
-    if (ctx.documentId) params.set("documentId", ctx.documentId);
-    if (ctx.chapterNumber) params.set("chapterNumber", ctx.chapterNumber);
-    params.set("pin", question.question_id);
+    const chapterNum = parseInt(ctx.chapterNumber, 10);
+    const cartSnapshot =
+      question.question_id && ctx.documentId && !Number.isNaN(chapterNum)
+        ? fromKbQuestion(question, {
+            documentId: ctx.documentId,
+            chapterNumber: chapterNum,
+          })
+        : null;
+
     return (
-      <Link
-        href={`/teacher/generate?${params}`}
-        className="rounded-lg border border-brand/30 bg-brand-soft px-2 py-1 text-xs font-medium text-brand hover:bg-brand/10"
-        title="Open Generate and pin this question"
-      >
-        Use as reference
-      </Link>
+      <KbQuestionCard
+        question={question}
+        cartSnapshot={cartSnapshot}
+        actions={
+          question.question_id ? (
+            <Link
+              href={`/teacher/generate?documentId=${encodeURIComponent(ctx.documentId)}&chapterNumber=${encodeURIComponent(ctx.chapterNumber)}&pin=${encodeURIComponent(question.question_id)}`}
+              className="rounded-lg border border-brand/30 bg-brand-soft px-2 py-1 text-xs font-medium text-brand hover:bg-brand/10"
+              title="Open Generate and pin this question"
+            >
+              Use as reference
+            </Link>
+          ) : null
+        }
+      />
     );
   };
 
@@ -48,7 +62,7 @@ export default function KbPickerPage() {
       subtitle="Browse and verify curriculum questions from the live Knowledge Base"
       wide
     >
-      <KbPickerPanel renderQuestionActions={renderQuestionActions} />
+      <KbPickerPanel renderQuestionCard={renderQuestionCard} />
     </TeacherShell>
   );
 }

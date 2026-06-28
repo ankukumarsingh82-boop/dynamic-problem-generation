@@ -5,11 +5,14 @@ export function KbResultsPanel({
   loading,
   error,
   questions,
+  renderQuestion,
   renderActions,
 }: {
   loading: boolean;
   error: string | null;
   questions: KbQuestion[];
+  renderQuestion?: (question: KbQuestion) => React.ReactNode;
+  /** @deprecated use renderQuestion */
   renderActions?: (question: KbQuestion) => React.ReactNode;
 }) {
   if (loading) {
@@ -40,13 +43,17 @@ export function KbResultsPanel({
   return (
     <div className="max-h-[32rem] space-y-3 overflow-y-auto pr-1">
       <p className="text-xs font-medium text-slate-500">{questions.length} question(s)</p>
-      {questions.map((q, i) => (
-        <KbQuestionCard
-          key={`${q.question_number}-${q.page_number}-${i}`}
-          question={q}
-          actions={renderActions?.(q)}
-        />
-      ))}
+      {questions.map((q, i) =>
+        renderQuestion ? (
+          <div key={`${q.question_number}-${q.page_number}-${i}`}>{renderQuestion(q)}</div>
+        ) : (
+          <KbQuestionCard
+            key={`${q.question_number}-${q.page_number}-${i}`}
+            question={q}
+            actions={renderActions?.(q)}
+          />
+        )
+      )}
     </div>
   );
 }

@@ -2,12 +2,19 @@
 
 import { KbPickerFilters } from "@/components/kb-picker/KbPickerFilters";
 import { KbResultsPanel } from "@/components/kb-picker/KbResultsPanel";
+import { KbQuestionCard } from "@/components/kb-picker/KbQuestionCard";
 import { useKbPicker } from "@/hooks/useKbPicker";
 import type { KbQuestion } from "@/lib/kb/client";
 
 export function KbPickerPanel({
+  renderQuestionCard,
   renderQuestionActions,
 }: {
+  renderQuestionCard?: (
+    question: KbQuestion,
+    ctx: { documentId: string; chapterNumber: string }
+  ) => React.ReactNode;
+  /** @deprecated use renderQuestionCard */
   renderQuestionActions?: (
     question: KbQuestion,
     ctx: { documentId: string; chapterNumber: string }
@@ -63,11 +70,19 @@ export function KbPickerPanel({
           loading={picker.questionsLoading}
           error={picker.questionsError}
           questions={picker.questions}
-          renderActions={(q) =>
-            renderQuestionActions?.(q, {
+          renderQuestion={(q) =>
+            renderQuestionCard?.(q, {
               documentId: picker.documentId,
               chapterNumber: picker.chapterNumber,
-            })
+            }) ?? (
+              <KbQuestionCard
+                question={q}
+                actions={renderQuestionActions?.(q, {
+                  documentId: picker.documentId,
+                  chapterNumber: picker.chapterNumber,
+                })}
+              />
+            )
           }
         />
       </div>

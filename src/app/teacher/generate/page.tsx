@@ -15,6 +15,7 @@ import { UploadedReferenceList } from "@/components/generate/UploadedReferenceLi
 import { TeacherShell } from "@/components/teacher/TeacherShell";
 import { useGenerateQuestions } from "@/hooks/useGenerateQuestions";
 import { useKbLibrary } from "@/hooks/useKbLibrary";
+import { fromGeneratedDraft } from "@/lib/worksheet/normalize";
 import { UPLOAD_REFERENCE_PREFIX } from "@/lib/references/uploaded-to-kb";
 import { useEffect, useRef, useState } from "react";
 
@@ -203,6 +204,7 @@ export default function TeacherGeneratePage() {
               index={i + 1}
               question={q}
               references={result.referencesUsed}
+              cartSnapshot={fromGeneratedDraft(q, result.sessionId, i)}
             />
           ))}
           {result.failedCount > 0 && (

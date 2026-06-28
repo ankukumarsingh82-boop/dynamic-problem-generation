@@ -2,23 +2,28 @@
 
 import { useState } from "react";
 import { MathText } from "@/components/MathText";
+import { WorksheetSelectCheckbox } from "@/components/worksheet/WorksheetSelectCheckbox";
 import type { GeneratedQuestionDraft, KbQuestionEnriched } from "@/generation/types";
+import type { WorksheetQuestionSnapshot } from "@/types/worksheet";
 
 export function GeneratedQuestionCard({
   index,
   question,
   references,
+  cartSnapshot,
 }: {
   index: number;
   question: GeneratedQuestionDraft;
   references: KbQuestionEnriched[];
+  cartSnapshot?: WorksheetQuestionSnapshot;
 }) {
   const [showSolution, setShowSolution] = useState(false);
   const ref = references[0];
 
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex flex-wrap gap-2 text-xs">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-wrap gap-2 text-xs">
         <span className="rounded-full bg-brand-soft px-2.5 py-1 font-semibold text-brand">
           Generated Q{index}
         </span>
@@ -39,6 +44,8 @@ export function GeneratedQuestionCard({
             Self-play {question.validation.self_play_consistent ? "OK" : "check"}
           </span>
         )}
+        </div>
+        {cartSnapshot && <WorksheetSelectCheckbox snapshot={cartSnapshot} />}
       </div>
       <p className="mt-3 text-sm leading-relaxed text-slate-800">
         <MathText text={question.body} />

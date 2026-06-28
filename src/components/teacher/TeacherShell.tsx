@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils/cn";
 const tabs = [
   { href: "/teacher/generate", label: "Generate Questions" },
   { href: "/teacher/kb-picker", label: "KB Picker" },
+  { href: "/teacher/review", label: "Review" },
 ] as const;
 
 export function TeacherShell({
@@ -61,7 +62,7 @@ export function TeacherShell({
         </div>
       </header>
 
-      <main className={cn("mx-auto space-y-6 p-6", wide ? "max-w-3xl" : "max-w-3xl")}>
+      <main className={cn("mx-auto space-y-6 p-6 pb-24", wide ? "max-w-3xl" : "max-w-3xl")}>
         {children}
       </main>
     </div>

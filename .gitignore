@@ -6,4 +6,10 @@ node_modules
 *.db-journal
 .vercel
 .vercel-token
-.env*
+.env
+.env.local
+.env.*
+!.env.example
+.cursor/
+physgen-engine/
+tsconfig.tsbuildinfo

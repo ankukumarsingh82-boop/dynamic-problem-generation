@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
+    "db:setup": "prisma db push && prisma generate",
     "postinstall": "prisma generate"
   },
   "dependencies": {

@@ -3,16 +3,20 @@
 import { MathText } from "@/components/MathText";
 import { KbOptionsList } from "@/components/kb-picker/KbOptionsList";
 import { KbSubQuestionPart } from "@/components/kb-picker/KbSubQuestionPart";
+import { WorksheetSelectCheckbox } from "@/components/worksheet/WorksheetSelectCheckbox";
 import { truncateMathText } from "@/lib/math/truncate-math";
 import type { KbQuestion } from "@/lib/kb/client";
+import type { WorksheetQuestionSnapshot } from "@/types/worksheet";
 
 export function KbQuestionCard({
   question,
   actions,
+  cartSnapshot,
   showDevCorrect = process.env.NODE_ENV === "development",
 }: {
   question: KbQuestion;
   actions?: React.ReactNode;
+  cartSnapshot?: WorksheetQuestionSnapshot | null;
   showDevCorrect?: boolean;
 }) {
   const body = question.body ?? question.latex_body ?? "";
@@ -49,7 +53,11 @@ export function KbQuestionCard({
             </span>
           )}
         </div>
-        <div className="flex shrink-0 items-start gap-2">
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          {cartSnapshot !== undefined && (
+            <WorksheetSelectCheckbox snapshot={cartSnapshot} />
+          )}
+          <div className="flex shrink-0 items-start gap-2">
           {question.image_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -59,6 +67,7 @@ export function KbQuestionCard({
             />
           )}
           {actions}
+          </div>
         </div>
       </div>
       {body && (

@@ -20,8 +20,10 @@ cp .env.example .env
 
 ```bash
 npm install
-npm run db:push
+npm run db:setup
 ```
+
+Use `DATABASE_URL="file:./dev.db"` in `.env` (path is relative to `prisma/schema.prisma`).
 
 4. Run dev server (port 3010):
 
@@ -38,6 +40,17 @@ Open [http://localhost:3010/teacher/generate](http://localhost:3010/teacher/gene
 - Generation pipeline: retrieval → exemplar analysis → LLM generate → self-play → multi-agent → refine
 - Draft review at `/teacher/review`
 - Vedora slot API at `POST /api/generation/slot`
+- **Worksheet builder:** select questions on Generate or KB Picker → **Open Worksheet** → manual edit + per-question AI edit
+
+## Worksheet flow (manual test)
+
+1. Open [http://localhost:3010/teacher/generate](http://localhost:3010/teacher/generate) or [KB Picker](http://localhost:3010/teacher/kb-picker)
+2. Check **Add to worksheet** on one or more questions (generated output and/or KB list)
+3. Use the floating bar: **Open Worksheet →**
+4. On the worksheet page: **Edit** for manual changes; **AI Edit** on any question for AI suggestion (Accept/Reject)
+5. Toggle **Answer Key** to verify answers; **Print** for browser print
+
+Cart selections persist in `sessionStorage` when switching between Generate and KB Picker.
 
 ## Deploy on Vercel
 

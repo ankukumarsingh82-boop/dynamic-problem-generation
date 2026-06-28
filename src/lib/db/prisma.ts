@@ -1,11 +1,12 @@
 import path from "path";
 import { PrismaClient } from "@prisma/client";
 
-/** Resolve SQLite path relative to project root — Next.js cwd can differ from repo root. */
+/** Canonical SQLite file: `<project>/prisma/dev.db`. */
 export function resolveDatabaseUrl(): string {
-  const envUrl = process.env.DATABASE_URL;
+  const defaultDb = path.join(process.cwd(), "prisma", "dev.db");
+  const envUrl = process.env.DATABASE_URL?.trim();
   if (!envUrl) {
-    return `file:${path.join(process.cwd(), "prisma", "dev.db")}`;
+    return `file:${defaultDb}`;
   }
 
   if (!envUrl.startsWith("file:")) {
@@ -18,6 +19,12 @@ export function resolveDatabaseUrl(): string {
   }
 
   const normalized = filePath.replace(/^\.\//, "");
+  // Prisma CLI resolves `file:./dev.db` relative to prisma/schema.prisma.
+  // Legacy `file:./prisma/dev.db` incorrectly created prisma/prisma/dev.db.
+  if (normalized === "dev.db" || normalized === "prisma/dev.db") {
+    return `file:${defaultDb}`;
+  }
+
   return `file:${path.join(process.cwd(), normalized)}`;
 }
 

@@ -65,3 +65,14 @@ model GenerationSession {
 
   @@index([createdAt])
 }
+
+model Worksheet {
+  id             String   @id @default(uuid())
+  title          String
+  classLevel     String?
+  subject        String?
+  instructions   String?
+  sectionsJson   String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
