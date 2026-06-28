@@ -9,7 +9,7 @@ cd "$ROOT"
 REPO="${GITHUB_REPO:-ankukumarsingh82-boop/dynamic-problem-generation}"
 
 echo "→ Linking Vercel project (creates .vercel/project.json)..."
-npx vercel link --yes
+npx vercel link --yes --project dynamic-problem-generation
 
 if [[ ! -f .vercel/project.json ]]; then
   echo "Error: .vercel/project.json not found after link."

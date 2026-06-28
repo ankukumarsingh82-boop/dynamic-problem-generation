@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "name": "dynamic-problem-generation",
   "framework": "nextjs",
   "buildCommand": "prisma generate && next build",
   "installCommand": "npm install"

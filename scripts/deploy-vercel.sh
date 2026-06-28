@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 echo "→ Linking project (skip if already linked)..."
-npx vercel link --yes 2>/dev/null || npx vercel link
+npx vercel link --yes --project dynamic-problem-generation 2>/dev/null || npx vercel link --project dynamic-problem-generation
 
 if [[ -f .env ]]; then
   echo "→ Syncing env vars from .env to Vercel (production, preview, development)..."
