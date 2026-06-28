@@ -1,6 +1,11 @@
 import { randomUUID } from "crypto";
 import { prisma } from "@/lib/db/prisma";
 import { isDatabasePersistEnabled } from "@/lib/db/persist";
+import {
+  blobGetWorksheet,
+  blobSaveWorksheet,
+  isBlobPersistEnabled,
+} from "@/lib/db/worksheet-blob";
 import { buildSections } from "@/lib/worksheet/section-builder";
 import { autoWorksheetTitle } from "@/lib/worksheet/normalize";
 import type {
@@ -31,6 +36,21 @@ function rowToDocument(row: {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
+}
+
+async function saveEphemeral(doc: WorksheetDocument): Promise<void> {
+  if (isBlobPersistEnabled()) {
+    await blobSaveWorksheet(doc);
+    return;
+  }
+  memoryStore.set(doc.id, doc);
+}
+
+async function loadEphemeral(id: string): Promise<WorksheetDocument | null> {
+  if (isBlobPersistEnabled()) {
+    return blobGetWorksheet(id);
+  }
+  return memoryStore.get(id) ?? null;
 }
 
 export async function createWorksheet(opts: {
@@ -86,7 +106,7 @@ export async function createWorksheet(opts: {
     }
   }
 
-  memoryStore.set(id, doc);
+  await saveEphemeral(doc);
   return doc;
 }
 
@@ -95,7 +115,7 @@ export async function getWorksheet(id: string): Promise<WorksheetDocument | null
     const row = await prisma.worksheet.findUnique({ where: { id } });
     return row ? rowToDocument(row) : null;
   }
-  return memoryStore.get(id) ?? null;
+  return loadEphemeral(id);
 }
 
 export async function updateWorksheet(
@@ -125,7 +145,7 @@ export async function updateWorksheet(
     return rowToDocument(row);
   }
 
-  memoryStore.set(id, updated);
+  await saveEphemeral(updated);
   return updated;
 }
 

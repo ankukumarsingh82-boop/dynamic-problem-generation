@@ -93,7 +93,11 @@ npx vercel login
 npx vercel deploy --prod --yes
 ```
 
-**Database on Vercel:** SQLite does not persist on serverless. Generation works; session save may fail until you attach Vercel Postgres/Neon.
+**Database on Vercel:** SQLite does not persist on serverless. Worksheets use **Vercel Blob** when `BLOB_READ_WRITE_TOKEN` is set (create a Blob store in the Vercel project → Storage). Generation session save may fail until you attach hosted Postgres.
+
+To enable worksheet persistence on Vercel:
+1. Vercel dashboard → your project → **Storage** → **Create Blob store**
+2. Redeploy — `BLOB_READ_WRITE_TOKEN` is injected automatically
 
 ## Tests
 

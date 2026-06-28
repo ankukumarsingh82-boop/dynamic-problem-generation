@@ -20,6 +20,11 @@ if [[ -f .env ]]; then
       echo "  skip $key (local SQLite)"
       continue
     fi
+    # Skip local KB API — Vercel cannot call localhost
+    if [[ "$key" == "KB_API_BASE_URL" && "$val" =~ localhost|127\.0\.0\.1 ]]; then
+      echo "  skip $key (localhost — set hosted KB URL in Vercel dashboard)"
+      continue
+    fi
     npx vercel env add "$key" production --value "$val" --yes --force --sensitive 2>/dev/null \
       && echo "  ✓ $key" || echo "  · $key (already set or skipped)"
   done < .env
