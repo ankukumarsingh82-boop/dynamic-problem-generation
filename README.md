@@ -41,26 +41,31 @@ Open [http://localhost:3010/teacher/generate](http://localhost:3010/teacher/gene
 
 ## Deploy on Vercel
 
-1. Push this repo to GitHub and import in [Vercel](https://vercel.com/new), or run `npx vercel` from the project root.
+### GitHub + CI/CD
 
-2. Set **Environment Variables** in the Vercel project (Production + Preview):
+- **CI** (`.github/workflows/ci.yml`): lint, test, and build on every push/PR to `main`.
+- **Deploy** (`.github/workflows/deploy.yml`): production deploy to Vercel on push to `main`.
 
-| Variable | Required |
-|----------|----------|
-| `KB_API_BASE_URL` | Yes |
-| `KB_API_KEY` | Yes |
-| `AZURE_OPENAI_ENDPOINT` | Yes |
-| `AZURE_OPENAI_API_KEY` | Yes |
-| `AZURE_OPENAI_API_VERSION` | Yes (e.g. `2024-12-01-preview`) |
-| `AZURE_OPENAI_CHAT_DEPLOYMENT` | Yes |
-| `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` | Yes |
-| `AZURE_OPENAI_VISION_DEPLOYMENT` | For PDF/image upload |
-| `GENERATION_REASONING_EFFORT` | Optional (`low` for gpt-5.x) |
-| `DATABASE_URL` | Optional locally; see note below |
+Repository: [dynamic-problem-generation](https://github.com/ankukumarsingh82-boop/dynamic-problem-generation) (private)
 
-3. **Database on Vercel:** SQLite (`file:./prisma/dev.db`) does not persist on serverless. Generation still works; session save to DB may fail until you attach [Vercel Postgres / Neon](https://vercel.com/marketplace) and point `DATABASE_URL` at it (requires switching Prisma to `postgresql`).
+### One-time Vercel + GitHub setup
 
-4. Math rendering (KaTeX) is bundled — no extra setup for end users.
+1. Create a Vercel project linked to this repo (or run `npx vercel link` locally).
+2. Add GitHub repository secrets:
+   - `VERCEL_TOKEN` — from [Vercel Account Tokens](https://vercel.com/account/tokens)
+   - `VERCEL_ORG_ID` — from `.vercel/project.json` after linking
+   - `VERCEL_PROJECT_ID` — from `.vercel/project.json` after linking
+3. Add Vercel **Environment Variables** (Production + Preview): `KB_API_*`, `AZURE_OPENAI_*`, etc.
+
+### Local deploy (optional)
+
+```bash
+npx vercel login
+./scripts/deploy-vercel.sh
+npx vercel deploy --prod --yes
+```
+
+**Database on Vercel:** SQLite does not persist on serverless. Generation works; session save may fail until you attach Vercel Postgres/Neon.
 
 ## Tests
 

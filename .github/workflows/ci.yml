@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, test, and build
+    runs-on: ubuntu-latest
+
+    env:
+      DATABASE_URL: file:./prisma/dev.db
+      KB_API_BASE_URL: https://example.com
+      KB_API_KEY: ci-placeholder
+      AZURE_OPENAI_ENDPOINT: https://example.openai.azure.com
+      AZURE_OPENAI_API_KEY: ci-placeholder
+      AZURE_OPENAI_API_VERSION: 2024-12-01-preview
+      AZURE_OPENAI_CHAT_DEPLOYMENT: gpt-4o
+      AZURE_OPENAI_EMBEDDING_DEPLOYMENT: text-embedding-3-large
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
