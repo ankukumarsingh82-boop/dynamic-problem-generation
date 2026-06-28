@@ -1,4 +1,4 @@
-import { head, put } from "@vercel/blob";
+import { get, put } from "@vercel/blob";
 import type { WorksheetDocument } from "@/types/worksheet";
 
 function pathname(id: string): string {
@@ -19,10 +19,12 @@ export async function blobSaveWorksheet(doc: WorksheetDocument): Promise<void> {
 
 export async function blobGetWorksheet(id: string): Promise<WorksheetDocument | null> {
   try {
-    const meta = await head(pathname(id));
-    const res = await fetch(meta.url, { cache: "no-store" });
-    if (!res.ok) return null;
-    return (await res.json()) as WorksheetDocument;
+    const result = await get(pathname(id), { access: "private" });
+    if (!result || result.statusCode !== 200 || !result.stream) {
+      return null;
+    }
+    const text = await new Response(result.stream).text();
+    return JSON.parse(text) as WorksheetDocument;
   } catch {
     return null;
   }
