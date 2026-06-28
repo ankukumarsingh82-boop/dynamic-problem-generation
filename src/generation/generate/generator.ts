@@ -36,7 +36,7 @@ Return JSON matching this schema:
 function formatExemplar(q: GenerationContext["referenceQuestions"][0], index: number): string {
   const lines = [
     `Exemplar ${index + 1} (Q${q.question_number}, p.${q.page_number}, type=${q.question_type ?? "unknown"}, diff=${q.difficulty ?? "?"})`,
-    `Stem: ${q.body.slice(0, 500)}`,
+    `Stem: ${q.body.slice(0, 4000)}`,
   ];
   if (q.concepts?.length) {
     lines.push(`Concepts: ${q.concepts.join(", ")}`);

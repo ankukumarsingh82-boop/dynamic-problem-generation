@@ -19,4 +19,10 @@ describe("normalizeMathDelimiters", () => {
       String.raw`$\boxed{\dfrac{3}{4}}$`
     );
   });
+
+  it("fixes S=$\\boxed{...} split delimiter from LLM", () => {
+    expect(
+      normalizeMathDelimiters(String.raw`Therefore, S=$\boxed{5+\frac{4\sqrt{3}}{3}}$.`)
+    ).toBe(String.raw`Therefore, $S=\boxed{5+\frac{4\sqrt{3}}{3}}$.`);
+  });
 });

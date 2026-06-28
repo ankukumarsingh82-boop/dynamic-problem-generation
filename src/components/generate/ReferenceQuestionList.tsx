@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { MathText } from "@/components/MathText";
-import { truncateMathText } from "@/lib/math/truncate-math";
 import type { Difficulty, QuestionTypeFilter } from "@/generation/types";
 import type { KbQuestion } from "@/lib/kb/client";
 
@@ -83,8 +82,8 @@ export function ReferenceQuestionList({
                   </label>
                 )}
               </div>
-              <p className="mt-2 text-slate-700">
-                <MathText text={truncateMathText(q.body)} />
+              <p className="mt-2 whitespace-pre-wrap text-slate-700">
+                <MathText text={q.body} />
               </p>
             </li>
           );

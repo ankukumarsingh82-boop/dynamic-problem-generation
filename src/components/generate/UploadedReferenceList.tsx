@@ -1,7 +1,6 @@
 "use client";
 
 import { MathText } from "@/components/MathText";
-import { truncateMathText } from "@/lib/math/truncate-math";
 import type { UploadedReference } from "@/generation/types";
 
 export function UploadedReferenceList({
@@ -80,15 +79,15 @@ export function UploadedReferenceList({
                   Concepts: {q.concepts.join(" · ")}
                 </p>
               ) : null}
-              <p className="mt-2 text-slate-700">
-                <MathText text={truncateMathText(q.body)} />
+              <p className="mt-2 whitespace-pre-wrap text-slate-700">
+                <MathText text={q.body} />
               </p>
               {q.options?.length ? (
                 <ul className="mt-2 space-y-0.5 text-xs text-slate-600">
                   {q.options.map((o) => (
                     <li key={o.key}>
                       <span className="font-medium">{o.key})</span>{" "}
-                      <MathText text={truncateMathText(o.text, 120)} />
+                      <MathText text={o.text} />
                     </li>
                   ))}
                 </ul>
