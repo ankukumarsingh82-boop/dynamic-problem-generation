@@ -46,16 +46,19 @@ Open [http://localhost:3010/teacher/generate](http://localhost:3010/teacher/gene
 - **CI** (`.github/workflows/ci.yml`): lint, test, and build on every push/PR to `main`.
 - **Deploy** (`.github/workflows/deploy.yml`): production deploy to Vercel on push to `main`.
 
-Repository: [dynamic-problem-generation](https://github.com/ankukumarsingh82-boop/dynamic-problem-generation) (private)
+Repository: **dynamic-problem-generation** (private)  
+https://github.com/ankukumarsingh82-boop/dynamic-problem-generation
 
-### One-time Vercel + GitHub setup
+### One-time Vercel setup (after repo is on GitHub)
 
-1. Create a Vercel project linked to this repo (or run `npx vercel link` locally).
-2. Add GitHub repository secrets:
-   - `VERCEL_TOKEN` — from [Vercel Account Tokens](https://vercel.com/account/tokens)
-   - `VERCEL_ORG_ID` — from `.vercel/project.json` after linking
-   - `VERCEL_PROJECT_ID` — from `.vercel/project.json` after linking
-3. Add Vercel **Environment Variables** (Production + Preview): `KB_API_*`, `AZURE_OPENAI_*`, etc.
+```bash
+npx vercel login
+./scripts/setup-vercel-cicd.sh
+```
+
+This links the Vercel project, syncs env vars from `.env`, and stores `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` as GitHub secrets for the deploy workflow.
+
+**Alternative:** Import the repo at [vercel.com/new](https://vercel.com/new) and add env vars in the Vercel dashboard (Vercel will auto-deploy on every push to `main`).
 
 ### Local deploy (optional)
 
