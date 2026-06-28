@@ -53,10 +53,22 @@ https://github.com/ankukumarsingh82-boop/dynamic-problem-generation
 
 ```bash
 npx vercel login
+
+# Option A — token in a file (easiest in Cursor; file is gitignored)
+echo 'YOUR_VERCEL_TOKEN' > .vercel-token
 ./scripts/setup-vercel-cicd.sh
+
+# Option B — export in the same terminal session
+export VERCEL_TOKEN='YOUR_VERCEL_TOKEN'
+./scripts/setup-vercel-cicd.sh
+
+# Option C — skip GitHub secrets; deploy using vercel login only
+./scripts/setup-vercel-cicd.sh --skip-github-secrets
 ```
 
-This links the Vercel project, syncs env vars from `.env`, and stores `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` as GitHub secrets for the deploy workflow.
+Create `VERCEL_TOKEN` at [vercel.com/account/tokens](https://vercel.com/account/tokens).
+
+This links the Vercel project, syncs env vars from `.env`, and stores GitHub secrets for the deploy workflow (options A/B).
 
 **Alternative:** Import the repo at [vercel.com/new](https://vercel.com/new) and add env vars in the Vercel dashboard (Vercel will auto-deploy on every push to `main`).
 

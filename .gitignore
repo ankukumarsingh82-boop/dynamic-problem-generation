@@ -5,4 +5,5 @@ node_modules
 *.db
 *.db-journal
 .vercel
+.vercel-token
 .env*

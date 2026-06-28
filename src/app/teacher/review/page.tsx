@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { MathText } from "@/components/MathText";
 
 interface DraftRow {
   id: string;
@@ -46,7 +47,9 @@ export default function TeacherReviewPage() {
         {drafts.map((d) => (
           <li key={d.id} className="rounded-xl border border-slate-200 bg-white p-4">
             <p className="text-sm text-slate-500">{d.difficulty} · {d.status}</p>
-            <p className="mt-2 whitespace-pre-wrap text-sm">{d.body}</p>
+            <p className="mt-2 text-sm">
+              <MathText text={d.body} />
+            </p>
             <div className="mt-3 flex gap-2">
               <button
                 type="button"
