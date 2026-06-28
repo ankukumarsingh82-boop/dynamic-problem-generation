@@ -11,7 +11,7 @@ export function isBlobPersistEnabled(): boolean {
 
 export async function blobSaveWorksheet(doc: WorksheetDocument): Promise<void> {
   await put(pathname(doc.id), JSON.stringify(doc), {
-    access: "public",
+    access: "private",
     addRandomSuffix: false,
     contentType: "application/json",
   });
