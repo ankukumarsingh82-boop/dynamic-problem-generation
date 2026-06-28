@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MathText } from "@/components/MathText";
+import { KbQuestionCard } from "@/components/kb-picker/KbQuestionCard";
 import type { Difficulty, QuestionTypeFilter } from "@/generation/types";
 import type { KbQuestion } from "@/lib/kb/client";
 
@@ -49,42 +49,28 @@ export function ReferenceQuestionList({
       {!loading && questions.length === 0 && (
         <p className="mt-3 text-sm text-amber-700">No tagged questions match these filters.</p>
       )}
-      <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto">
-        {questions.map((q) => {
-          const id = q.question_id ?? `${q.question_number}-${q.page_number}`;
+      <ul className="mt-3 max-h-[32rem] space-y-3 overflow-y-auto">
+        {questions.map((q, i) => {
+          const id = q.question_id ?? `${q.question_number}-${q.page_number}-${i}`;
           const pinned = q.question_id ? pinnedIds.includes(q.question_id) : false;
           return (
-            <li
-              key={id}
-              className="rounded-lg border border-slate-100 bg-slate-50/80 p-3 text-sm"
-            >
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-semibold text-brand">Q{q.question_number}</span>
-                {q.question_type && (
-                  <span className="rounded-full bg-amber-50 px-2 py-0.5 uppercase text-amber-800">
-                    {q.question_type.replace(/_/g, " ")}
-                  </span>
-                )}
-                {q.difficulty && (
-                  <span className="rounded-full bg-slate-200 px-2 py-0.5 text-slate-700">
-                    {q.difficulty}
-                  </span>
-                )}
-                <span className="text-slate-400">p.{q.page_number}</span>
-                {q.question_id && (
-                  <label className="ml-auto flex items-center gap-1 text-brand">
-                    <input
-                      type="checkbox"
-                      checked={pinned}
-                      onChange={() => onTogglePin(q.question_id!)}
-                    />
-                    Pin
-                  </label>
-                )}
-              </div>
-              <p className="mt-2 whitespace-pre-wrap text-slate-700">
-                <MathText text={q.body} />
-              </p>
+            <li key={id}>
+              <KbQuestionCard
+                question={q}
+                showDevCorrect={false}
+                actions={
+                  q.question_id ? (
+                    <label className="flex items-center gap-1 text-xs font-medium text-brand">
+                      <input
+                        type="checkbox"
+                        checked={pinned}
+                        onChange={() => onTogglePin(q.question_id!)}
+                      />
+                      Pin
+                    </label>
+                  ) : undefined
+                }
+              />
             </li>
           );
         })}

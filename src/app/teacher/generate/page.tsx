@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { Difficulty, QuestionTypeFilter, UploadedReference } from "@/generation/types";
 import { BookSelect } from "@/components/generate/BookSelect";
 import { ChapterSelect } from "@/components/generate/ChapterSelect";
@@ -11,10 +12,11 @@ import { QuestionTypeSelect } from "@/components/generate/QuestionTypeSelect";
 import { ReferenceQuestionList } from "@/components/generate/ReferenceQuestionList";
 import { ReferenceUpload } from "@/components/generate/ReferenceUpload";
 import { UploadedReferenceList } from "@/components/generate/UploadedReferenceList";
+import { TeacherShell } from "@/components/teacher/TeacherShell";
 import { useGenerateQuestions } from "@/hooks/useGenerateQuestions";
 import { useKbLibrary } from "@/hooks/useKbLibrary";
 import { UPLOAD_REFERENCE_PREFIX } from "@/lib/references/uploaded-to-kb";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const MAX_PINS = 3;
 
@@ -27,6 +29,7 @@ export default function TeacherGeneratePage() {
   const [count, setCount] = useState(5);
   const [pinnedIds, setPinnedIds] = useState<string[]>([]);
   const [uploadedReferences, setUploadedReferences] = useState<UploadedReference[]>([]);
+  const urlParamsApplied = useRef(false);
 
   const { generate, loading, error, result } = useGenerateQuestions();
 
@@ -34,7 +37,30 @@ export default function TeacherGeneratePage() {
   const chapters = selectedBook?.chapters ?? [];
 
   useEffect(() => {
-    if (books.length && !documentId) setDocumentId(books[0].document_id);
+    if (urlParamsApplied.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const urlDoc = params.get("documentId");
+    const urlChapter = params.get("chapterNumber");
+    const urlPin = params.get("pin");
+    if (urlDoc || urlChapter || urlPin) {
+      urlParamsApplied.current = true;
+      if (urlDoc) setDocumentId(urlDoc);
+      if (urlChapter) {
+        const n = parseInt(urlChapter, 10);
+        if (!Number.isNaN(n)) setChapterNumber(n);
+      }
+      if (urlPin) {
+        setPinnedIds((prev) =>
+          prev.includes(urlPin) ? prev : [...prev, urlPin].slice(0, MAX_PINS)
+        );
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (books.length && !documentId && !urlParamsApplied.current) {
+      setDocumentId(books[0].document_id);
+    }
   }, [books, documentId]);
 
   useEffect(() => {
@@ -66,131 +92,131 @@ export default function TeacherGeneratePage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white px-6 py-4">
-        <h1 className="text-xl font-bold text-slate-900">Generate Questions</h1>
-        <p className="text-sm text-slate-500">
-          Select book, chapter, and filters — generate from KB exemplars and/or your uploaded
-          worksheet.
+    <TeacherShell
+      title="Generate Questions"
+      subtitle="Select book, chapter, and filters — generate from KB exemplars and/or your uploaded worksheet."
+      headerExtra={
+        <p className="mt-2 text-sm">
+          <Link href="/teacher/kb-picker" className="text-brand hover:underline">
+            Browse full question bank → KB Picker
+          </Link>
         </p>
-      </header>
+      }
+    >
+      {booksError && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {booksError}
+        </div>
+      )}
 
-      <main className="mx-auto max-w-3xl space-y-6 p-6">
-        {booksError && (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {booksError}
-          </div>
-        )}
-
-        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <BookSelect
-            books={books}
-            loading={booksLoading}
-            value={documentId}
-            onChange={(id) => {
-              setDocumentId(id);
-              setChapterNumber(null);
-              setPinnedIds((prev) => prev.filter((pid) => pid.startsWith(UPLOAD_REFERENCE_PREFIX)));
-            }}
-          />
-          <ChapterSelect
-            chapters={chapters}
-            loading={booksLoading}
-            disabled={!documentId}
-            value={chapterNumber}
-            onChange={(n) => {
-              setChapterNumber(n);
-              setPinnedIds((prev) => prev.filter((pid) => pid.startsWith(UPLOAD_REFERENCE_PREFIX)));
-            }}
-          />
-          <DifficultyPicker value={difficulty} onChange={setDifficulty} />
-          <QuestionTypeSelect value={questionType} onChange={setQuestionType} />
-          <CountInput value={count} onChange={setCount} />
-        </section>
-
-        <ReferenceUpload
-          disabled={booksLoading}
-          onExtracted={handleExtracted}
-          onClear={clearUploads}
+      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <BookSelect
+          books={books}
+          loading={booksLoading}
+          value={documentId}
+          onChange={(id) => {
+            setDocumentId(id);
+            setChapterNumber(null);
+            setPinnedIds((prev) => prev.filter((pid) => pid.startsWith(UPLOAD_REFERENCE_PREFIX)));
+          }}
         />
+        <ChapterSelect
+          chapters={chapters}
+          loading={booksLoading}
+          disabled={!documentId}
+          value={chapterNumber}
+          onChange={(n) => {
+            setChapterNumber(n);
+            setPinnedIds((prev) => prev.filter((pid) => pid.startsWith(UPLOAD_REFERENCE_PREFIX)));
+          }}
+        />
+        <DifficultyPicker value={difficulty} onChange={setDifficulty} />
+        <QuestionTypeSelect value={questionType} onChange={setQuestionType} />
+        <CountInput value={count} onChange={setCount} />
+      </section>
 
-        {documentId && chapterNumber != null && (
-          <ReferenceQuestionList
-            documentId={documentId}
-            chapterNumber={chapterNumber}
-            difficulty={difficulty}
-            questionType={questionType}
-            pinnedIds={pinnedIds}
-            onTogglePin={togglePin}
-          />
-        )}
+      <ReferenceUpload
+        disabled={booksLoading}
+        onExtracted={handleExtracted}
+        onClear={clearUploads}
+      />
 
-        <UploadedReferenceList
-          references={uploadedReferences}
+      {documentId && chapterNumber != null && (
+        <ReferenceQuestionList
+          documentId={documentId}
+          chapterNumber={chapterNumber}
+          difficulty={difficulty}
+          questionType={questionType}
           pinnedIds={pinnedIds}
           onTogglePin={togglePin}
         />
+      )}
 
-        {pinnedIds.length > 0 && (
-          <p className="text-center text-xs text-slate-500">
-            {pinnedIds.length}/{MAX_PINS} reference(s) pinned (KB + upload combined)
-          </p>
-        )}
+      <UploadedReferenceList
+        references={uploadedReferences}
+        pinnedIds={pinnedIds}
+        onTogglePin={togglePin}
+      />
 
-        <GenerateButton
-          disabled={!canGenerate}
-          loading={loading}
-          onClick={() => {
-            if (!canGenerate || chapterNumber == null) return;
-            void generate({
-              documentId,
-              chapterNumber,
-              difficulty,
-              questionType,
-              count,
-              pinnedReferenceIds: pinnedIds.length ? pinnedIds : undefined,
-              uploadedReferences: uploadedReferences.length ? uploadedReferences : undefined,
-            });
-          }}
-        />
+      {pinnedIds.length > 0 && (
+        <p className="text-center text-xs text-slate-500">
+          {pinnedIds.length}/{MAX_PINS} reference(s) pinned (KB + upload combined)
+        </p>
+      )}
 
-        {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {error}
+      <GenerateButton
+        disabled={!canGenerate}
+        loading={loading}
+        onClick={() => {
+          if (!canGenerate || chapterNumber == null) return;
+          void generate({
+            documentId,
+            chapterNumber,
+            difficulty,
+            questionType,
+            count,
+            pinnedReferenceIds: pinnedIds.length ? pinnedIds : undefined,
+            uploadedReferences: uploadedReferences.length ? uploadedReferences : undefined,
+          });
+        }}
+      />
+
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+
+      {result && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">
+              Generated ({result.generated.length}/{count})
+            </h2>
+            <span className="text-xs text-slate-500">
+              {result.elapsedMs}ms · session {result.sessionId.slice(0, 8)}
+            </span>
           </div>
-        )}
-
-        {result && (
-          <section className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">
-                Generated ({result.generated.length}/{count})
-              </h2>
-              <span className="text-xs text-slate-500">
-                {result.elapsedMs}ms · session {result.sessionId.slice(0, 8)}
-              </span>
+          {result.generated.map((q, i) => (
+            <GeneratedQuestionCard
+              key={i}
+              index={i + 1}
+              question={q}
+              references={result.referencesUsed}
+            />
+          ))}
+          {result.failedCount > 0 && (
+            <p className="text-sm text-amber-700">
+              {result.failedCount} generation attempt(s) did not produce a valid question.
+            </p>
+          )}
+          {result.generated.length === 0 && result.lastError && (
+            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {result.lastError}
             </div>
-            {result.generated.map((q, i) => (
-              <GeneratedQuestionCard
-                key={i}
-                index={i + 1}
-                question={q}
-                references={result.referencesUsed}
-              />
-            ))}
-            {result.failedCount > 0 && (
-              <p className="text-sm text-amber-700">
-                {result.failedCount} generation attempt(s) did not produce a valid question.
-              </p>
-            )}
-            {result.generated.length === 0 && result.lastError && (
-              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                {result.lastError}
-              </div>
-            )}
-          </section>
-        )}
-      </main>
-    </div>
+          )}
+        </section>
+      )}
+    </TeacherShell>
   );
 }

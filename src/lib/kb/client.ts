@@ -20,9 +20,26 @@ export interface KbChapter {
   chapter_name?: string;
 }
 
+export interface KbExercise {
+  exercise: string;
+  question_count: number;
+}
+
 export interface KbQuestionOption {
   key: string;
   text: string;
+}
+
+export interface KbQuestionSubPart {
+  question_id?: string;
+  question_number?: string;
+  question_type?: string;
+  body?: string;
+  latex_body?: string | null;
+  options?: KbQuestionOption[];
+  correct_option?: string | null;
+  answer?: string | null;
+  marks?: number | null;
 }
 
 export interface KbQuestion {
@@ -41,6 +58,7 @@ export interface KbQuestion {
   solution_steps?: string[] | unknown;
   latex_body?: string | null;
   case_passage?: string | null;
+  sub_questions?: KbQuestionSubPart[];
   source_book?: string;
   bloom_level?: string;
 }
@@ -49,6 +67,11 @@ export interface ListQuestionsParams {
   documentId: string;
   chapterNumber?: number;
   exercise?: string;
+  questionFrom?: number;
+  questionTo?: number;
+  pageNumber?: number;
+  pageFrom?: number;
+  pageTo?: number;
   limit?: number;
   offset?: number;
 }
@@ -79,7 +102,7 @@ function getKbConfig(): { baseUrl: string; apiKey: string } {
   const apiKey = process.env.KB_API_KEY;
 
   if (!baseUrl) {
-    throw new Error("KB_API_BASE_URL is not set. Add it to .env");
+    throw new Error("KB_API_BASE_URL is not set. Add it to .env (e.g. http://localhost:8000).");
   }
   if (!apiKey) {
     throw new Error("KB_API_KEY is not set. Add it to .env");
@@ -95,12 +118,11 @@ export async function kbFetch<T = unknown>(path: string, init?: RequestInit): Pr
     ...init,
     headers: {
       Accept: "application/json",
-      "Content-Type": "application/json",
       "X-KB-API-Key": apiKey,
       Authorization: `Bearer ${apiKey}`,
       ...init?.headers,
     },
-    signal: init?.signal ?? AbortSignal.timeout(60_000),
+    signal: init?.signal ?? AbortSignal.timeout(30_000),
   });
 
   if (!res.ok) {
@@ -118,11 +140,29 @@ export async function kbFetch<T = unknown>(path: string, init?: RequestInit): Pr
   return res.json() as Promise<T>;
 }
 
-export async function listBooks(): Promise<KbBook[]> {
+/** True when the document row exists (chapters endpoint returns 200, even if empty). */
+async function bookDocumentExists(documentId: string): Promise<boolean> {
+  try {
+    await kbFetch(`/kb/books/${encodeURIComponent(documentId)}/chapters`);
+    return true;
+  } catch (err) {
+    if (err instanceof KbApiError && err.status === 404) return false;
+    throw err;
+  }
+}
+
+export async function listBooks(options?: { verifiedOnly?: boolean }): Promise<KbBook[]> {
   const data = await kbFetch<KbBook[] | { items?: KbBook[]; books?: KbBook[] }>(
     "/kb/library?limit=100"
   );
-  return Array.isArray(data) ? data : (data.items ?? data.books ?? []);
+  const books = Array.isArray(data) ? data : (data.items ?? data.books ?? []);
+
+  if (options?.verifiedOnly === false) return books;
+
+  const checks = await Promise.all(
+    books.map(async (book) => ((await bookDocumentExists(book.document_id)) ? book : null))
+  );
+  return checks.filter((book): book is KbBook => book !== null);
 }
 
 function normalizeChapter(raw: KbChapter): KbChapter | null {
@@ -132,14 +172,30 @@ function normalizeChapter(raw: KbChapter): KbChapter | null {
   return { ...raw, chapter_number };
 }
 
-export async function listChapters(documentId: string): Promise<KbChapter[]> {
+export async function listChapters(
+  documentId: string,
+  options?: { includeEmpty?: boolean }
+): Promise<KbChapter[]> {
   const data = await kbFetch<KbChapter[] | { items?: KbChapter[]; chapters?: KbChapter[] }>(
     `/kb/books/${encodeURIComponent(documentId)}/chapters`
   );
   const raw = Array.isArray(data) ? data : (data.items ?? data.chapters ?? []);
-  return raw
+  const normalized = raw
     .map(normalizeChapter)
-    .filter((c): c is KbChapter => c !== null && c.question_count > 0);
+    .filter((c): c is KbChapter => c !== null);
+  if (options?.includeEmpty) return normalized;
+  return normalized.filter((c) => c.question_count > 0);
+}
+
+export async function listExercises(
+  documentId: string,
+  chapterNumber: number
+): Promise<KbExercise[]> {
+  const data = await kbFetch<KbExercise[] | { exercises?: KbExercise[]; items?: KbExercise[] }>(
+    `/kb/books/${encodeURIComponent(documentId)}/chapters/${encodeURIComponent(String(chapterNumber))}/exercises`
+  );
+  if (Array.isArray(data)) return data;
+  return data.exercises ?? data.items ?? [];
 }
 
 /** Books that have at least one chapter with ingested questions (for teacher UI). */
@@ -163,13 +219,19 @@ export async function listQuestions(params: ListQuestionsParams): Promise<KbQues
   qs.set("document_id", params.documentId);
   if (params.chapterNumber != null) qs.set("chapter_number", String(params.chapterNumber));
   if (params.exercise) qs.set("exercise", params.exercise);
+  if (params.questionFrom != null) qs.set("question_from", String(params.questionFrom));
+  if (params.questionTo != null) qs.set("question_to", String(params.questionTo));
+  if (params.pageNumber != null) qs.set("page_number", String(params.pageNumber));
+  if (params.pageFrom != null) qs.set("page_from", String(params.pageFrom));
+  if (params.pageTo != null) qs.set("page_to", String(params.pageTo));
   if (params.limit != null) qs.set("limit", String(params.limit));
   if (params.offset != null) qs.set("offset", String(params.offset));
 
   const data = await kbFetch<KbQuestion[] | { items?: KbQuestion[]; questions?: KbQuestion[] }>(
     `/kb/questions/list?${qs.toString()}`
   );
-  return Array.isArray(data) ? data : (data.items ?? data.questions ?? []);
+  if (Array.isArray(data)) return data;
+  return data.items ?? data.questions ?? [];
 }
 
 export async function getQuestion(questionId: string): Promise<KbQuestion> {
@@ -180,16 +242,18 @@ export async function getQuestionTheory(questionId: string): Promise<{ items?: u
   return kbFetch(`/kb/questions/${encodeURIComponent(questionId)}/theory`);
 }
 
-export async function searchTheory(body: Record<string, unknown>) {
-  return kbFetch<{ items?: unknown[] }>("/kb/search/theory", {
+export async function searchQuestions(body: SearchQuestionsParams) {
+  return kbFetch<{ items?: KbQuestion[] }>("/kb/search/questions", {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 }
 
-export async function searchQuestions(body: SearchQuestionsParams) {
-  return kbFetch<{ items?: KbQuestion[] }>("/kb/search/questions", {
+export async function searchTheory(body: Record<string, unknown>) {
+  return kbFetch<{ items?: unknown[] }>("/kb/search/theory", {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 }
@@ -197,6 +261,7 @@ export async function searchQuestions(body: SearchQuestionsParams) {
 export async function searchChunks(body: Record<string, unknown>) {
   return kbFetch<{ items?: unknown[] }>("/kb/search/chunks", {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 }

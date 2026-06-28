@@ -8,7 +8,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "documentId is required" }, { status: 400 });
   }
   try {
-    const chapters = await listChapters(documentId);
+    const includeEmpty = request.nextUrl.searchParams.get("includeEmpty") === "true";
+    const chapters = await listChapters(documentId, { includeEmpty });
     return NextResponse.json({ chapters });
   } catch (err) {
     return kbRouteError(err);
