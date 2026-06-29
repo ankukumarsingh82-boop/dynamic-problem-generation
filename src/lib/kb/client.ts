@@ -16,6 +16,9 @@ import {
   dbSearchQuestions,
   dbSearchTheory,
 } from "@/lib/kb/db-adapter";
+import { KbApiError } from "@/lib/kb/kb-errors";
+
+export { KbApiError };
 
 export interface KbBook {
   document_id: string;
@@ -100,16 +103,6 @@ export interface SearchQuestionsParams {
   chapter_number?: number;
   difficulty?: string;
   limit?: number;
-}
-
-export class KbApiError extends Error {
-  constructor(
-    public status: number,
-    message: string
-  ) {
-    super(message);
-    this.name = "KbApiError";
-  }
 }
 
 export async function listBooks(options?: { verifiedOnly?: boolean }): Promise<KbBook[]> {

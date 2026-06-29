@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { KbApiError } from "@/lib/kb/client";
+import { KbApiError } from "@/lib/kb/kb-errors";
 
 function kbConnectionHint(): string {
   if (!process.env.KB_DATABASE_URL?.trim()) {

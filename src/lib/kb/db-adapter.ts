@@ -9,7 +9,7 @@ import type {
   ListQuestionsParams,
   SearchQuestionsParams,
 } from "@/lib/kb/client";
-import { KbApiError } from "@/lib/kb/client";
+import { KbApiError } from "@/lib/kb/kb-errors";
 
 function dbError(err: unknown): never {
   const message = err instanceof Error ? err.message : "Database query failed";
