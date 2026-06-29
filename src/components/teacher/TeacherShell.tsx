@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils/cn";
 const tabs = [
   { href: "/teacher/generate", label: "Generate Questions" },
   { href: "/teacher/kb-picker", label: "KB Picker" },
+  { href: "/teacher/quick-worksheet", label: "Quick Worksheet" },
   { href: "/teacher/review", label: "Review" },
 ] as const;
 

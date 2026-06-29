@@ -21,9 +21,19 @@ export default function WorksheetPage({ params }: { params: Promise<{ id: string
   const [saving, setSaving] = useState(false);
   const [showAnswerKey, setShowAnswerKey] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [warnings, setWarnings] = useState<string[]>([]);
 
   useEffect(() => {
     void params.then((p) => setWorksheetId(p.id));
+    try {
+      const raw = sessionStorage.getItem("quickWorksheetWarnings");
+      if (raw) {
+        setWarnings(JSON.parse(raw) as string[]);
+        sessionStorage.removeItem("quickWorksheetWarnings");
+      }
+    } catch {
+      // ignore
+    }
   }, [params]);
 
   const load = useCallback(async () => {
@@ -186,6 +196,15 @@ export default function WorksheetPage({ params }: { params: Promise<{ id: string
         </Link>
       }
     >
+      {warnings.length > 0 && (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <ul className="list-inside list-disc space-y-1">
+            {warnings.map((w, i) => (
+              <li key={i}>{w}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <WorksheetHeader
         title={draft.title}
         classLevel={draft.classLevel}

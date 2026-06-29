@@ -79,6 +79,23 @@ export function WorksheetQuestionCard({
           )}
         </div>
 
+        {content.casePassage && (
+          <div className="mt-3 rounded-lg border border-slate-100 bg-slate-50 p-3 text-sm text-slate-700">
+            <MathText text={content.casePassage} />
+          </div>
+        )}
+
+        {content.subQuestions && content.subQuestions.length > 0 && (
+          <ul className="mt-3 space-y-3 border-l-2 border-brand/20 pl-4">
+            {content.subQuestions.map((sq, si) => (
+              <li key={si} className="text-sm text-slate-800">
+                <span className="font-medium">{sq.questionNumber ?? `${si + 1}`}. </span>
+                <MathText text={sq.body} />
+              </li>
+            ))}
+          </ul>
+        )}
+
         {content.options && content.options.length > 0 && (
           <ul className="mt-3 space-y-2">
             {content.options.map((o, oi) => (

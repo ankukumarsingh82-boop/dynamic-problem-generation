@@ -7,11 +7,23 @@ export interface WorksheetQuestionOption {
   text: string;
 }
 
+export interface WorksheetQuestionSubPart {
+  questionNumber?: string;
+  body: string;
+  questionType?: WorksheetQuestionType;
+  options?: WorksheetQuestionOption[];
+  correctOption?: string;
+  answer?: string;
+}
+
 export interface WorksheetQuestionMeta {
   documentId?: string;
   chapterNumber?: number;
   sourceBook?: string;
   questionNumber?: string;
+  catalogChapterId?: string;
+  sourceTier?: "direct" | "extended";
+  rephrased?: boolean;
 }
 
 /** Normalized question shape used in cart and worksheet creation. */
@@ -25,6 +37,8 @@ export interface WorksheetQuestionSnapshot {
   answer?: string;
   solutionSteps?: string[];
   marks?: number;
+  casePassage?: string;
+  subQuestions?: WorksheetQuestionSubPart[];
   meta: WorksheetQuestionMeta;
 }
 

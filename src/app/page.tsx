@@ -24,6 +24,12 @@ export default function HomePage() {
           <span aria-hidden>📚</span>
           KB Picker
         </Link>
+        <Link
+          href="/teacher/quick-worksheet"
+          className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3 font-semibold text-slate-700 shadow-sm transition hover:border-brand/30 hover:text-brand"
+        >
+          Quick Worksheet
+        </Link>
       </div>
 
       <Link href="/teacher/review" className="text-sm text-brand underline">
