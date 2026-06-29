@@ -43,6 +43,7 @@ function emptyPools(overrides?: Partial<ChapterPools>): ChapterPools {
     directRelaxed: [],
     extendedRelaxed: [],
     all: [],
+    warnings: [],
     ...overrides,
   };
 }

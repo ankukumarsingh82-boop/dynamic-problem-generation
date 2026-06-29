@@ -12,9 +12,8 @@ cp .env.example .env
 
 2. Set required variables in `.env`:
 
-- `KB_API_BASE_URL` — e.g. `https://kb-phase1-api-4378.azurewebsites.net`
-- `KB_API_KEY` — your Curriculum KB API key
-- `AZURE_OPENAI_*` or `OPENAI_API_KEY` — for generation and validation
+- `KB_DATABASE_URL` — Supabase Session pooler connection string (Dashboard → Database). Project uses `aws-1-ap-northeast-2.pooler.supabase.com:5432`.
+- `AZURE_OPENAI_*` — for generation, gap-fill, and validation
 
 3. Install and initialize database:
 
@@ -36,7 +35,7 @@ Open [http://localhost:3010/teacher/generate](http://localhost:3010/teacher/gene
 ## Features
 
 - Teacher UI: book → chapter → difficulty → question type → count → **Generate**
-- KB BFF routes (`/api/kb/*`) keep API key server-side
+- KB reads via Supabase Postgres (`KB_DATABASE_URL`) — no HTTP KB API
 - Generation pipeline: retrieval → exemplar analysis → LLM generate → self-play → multi-agent → refine
 - Draft review at `/teacher/review`
 - Vedora slot API at `POST /api/generation/slot`

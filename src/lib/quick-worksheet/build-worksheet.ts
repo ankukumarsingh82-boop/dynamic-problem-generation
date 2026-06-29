@@ -16,6 +16,7 @@ import type {
   QuickWorksheetRequest,
   QuickWorksheetStats,
   SelectedQuestion,
+  PooledQuestion,
 } from "@/lib/quick-worksheet/types";
 import { COUNT_CAPS } from "@/lib/quick-worksheet/types";
 import { createWorksheet } from "@/lib/db/worksheet-store";
@@ -70,14 +71,16 @@ export async function buildQuickWorksheet(req: QuickWorksheetRequest): Promise<{
   const generatedSnapshots = new Map<string, WorksheetQuestionSnapshot>();
 
   const poolsByChapter = new Map<string, ChapterPools>();
+  const globalExemplars: PooledQuestion[] = [];
+
   for (const chapter of chapters) {
-    poolsByChapter.set(
-      chapter.id,
-      await buildChapterPools(chapter, {
-        classLevel: req.classLevel,
-        difficulty: req.difficulty,
-      })
-    );
+    const pools = await buildChapterPools(chapter, {
+      classLevel: req.classLevel,
+      difficulty: req.difficulty,
+    });
+    poolsByChapter.set(chapter.id, pools);
+    if (pools.warnings.length) warnings.push(...pools.warnings);
+    globalExemplars.push(...pools.all);
   }
 
   const requested =
@@ -113,6 +116,7 @@ export async function buildQuickWorksheet(req: QuickWorksheetRequest): Promise<{
           questionType,
           difficulty: req.difficulty,
           exemplars: pools.all,
+          globalExemplars,
         });
         if (!gap) {
           warnings.push(
@@ -171,7 +175,16 @@ export async function buildQuickWorksheet(req: QuickWorksheetRequest): Promise<{
   }
 
   if (!snapshots.length) {
-    throw new Error("No questions could be assembled. Try different chapters or counts.");
+    const emptyChapters = chapters
+      .filter((c) => (poolsByChapter.get(c.id)?.all.length ?? 0) === 0)
+      .map((c) => c.displayName);
+    const detail =
+      emptyChapters.length > 0
+        ? ` No questions found for: ${emptyChapters.join(", ")}.`
+        : "";
+    throw new Error(
+      `No questions could be assembled.${detail} Try chapters that are in the KB (Power Play, Quadrilaterals, Number Play) or reduce counts.`
+    );
   }
 
   const title = quickWorksheetTitle(

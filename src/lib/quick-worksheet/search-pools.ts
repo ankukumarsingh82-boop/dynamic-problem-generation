@@ -1,8 +1,8 @@
 import type { KbQuestion } from "@/lib/kb/client";
-import { searchQuestions, type SearchQuestionsParams } from "@/lib/kb/client";
-import { embedQuery } from "@/lib/kb/embed";
-import type { CatalogChapter } from "@/lib/quick-worksheet/types";
+import { listQuestions, searchQuestions } from "@/lib/kb/client";
 import { classLevelToKb } from "@/lib/quick-worksheet/chapter-catalog";
+import { resolveKbBinding } from "@/lib/quick-worksheet/kb-bindings";
+import type { CatalogChapter } from "@/lib/quick-worksheet/types";
 import type { Difficulty } from "@/generation/types";
 import type { PooledQuestion, SourceTier } from "@/lib/quick-worksheet/types";
 import type { WorksheetQuestionType } from "@/types/worksheet";
@@ -26,39 +26,14 @@ export function matchesType(q: KbQuestion, questionType: WorksheetQuestionType):
   return normalizeKbQuestionType(q.question_type) === questionType;
 }
 
-async function searchTerm(
-  term: string,
-  classLevel: string,
-  difficulty: Difficulty | null
-): Promise<KbQuestion[]> {
-  const embedding = await embedQuery(term);
-  const body: SearchQuestionsParams = {
-    query: term,
-    class_level: classLevelToKb(classLevel),
-    subject: "mathematics",
-    limit: 80,
-  };
-  if (difficulty) body.difficulty = difficulty.toLowerCase();
-  if (embedding) body.query_embedding = embedding;
-
-  try {
-    const res = await searchQuestions(body);
-    return res.items ?? [];
-  } catch {
-    return [];
-  }
-}
-
 export interface ChapterPools {
   catalogChapterId: string;
-  /** Strict difficulty match */
   direct: PooledQuestion[];
   extended: PooledQuestion[];
-  /** Any difficulty (relaxed) */
   directRelaxed: PooledQuestion[];
   extendedRelaxed: PooledQuestion[];
-  /** All pooled for exemplars / LLM */
   all: PooledQuestion[];
+  warnings: string[];
 }
 
 function toPooled(
@@ -76,6 +51,37 @@ function toPooled(
   };
 }
 
+async function fetchDirectQuestions(
+  chapter: CatalogChapter,
+  classLevel: string
+): Promise<KbQuestion[]> {
+  const binding = await resolveKbBinding(chapter);
+  if (!binding) return [];
+
+  return listQuestions({
+    documentId: binding.documentId,
+    chapterNumber: binding.chapterNumber,
+    limit: 200,
+  });
+}
+
+async function fetchExtendedQuestions(
+  term: string,
+  classLevel: string,
+  binding?: { documentId: string; chapterNumber: number }
+): Promise<KbQuestion[]> {
+  const kbClass = classLevelToKb(classLevel);
+  const res = await searchQuestions({
+    query: term,
+    class_level: kbClass,
+    subject: "mathematics",
+    document_id: binding?.documentId,
+    chapter_number: binding?.chapterNumber,
+    limit: 50,
+  });
+  return res.items ?? [];
+}
+
 export async function buildChapterPools(
   chapter: CatalogChapter,
   opts: {
@@ -88,7 +94,13 @@ export async function buildChapterPools(
   const directRelaxed: PooledQuestion[] = [];
   const extendedRelaxed: PooledQuestion[] = [];
   const all: PooledQuestion[] = [];
+  const warnings: string[] = [];
   const seenThisChapter = new Set<string>();
+
+  const binding = await resolveKbBinding(chapter);
+  if (!binding) {
+    warnings.push(`"${chapter.displayName}" is not yet available in the Knowledge Base.`);
+  }
 
   const addQuestion = (
     q: KbQuestion,
@@ -113,26 +125,28 @@ export async function buildChapterPools(
     }
   };
 
-  const strictDiff =
-    opts.difficulty === "MIXED" ? null : opts.difficulty;
+  const strictDiff = opts.difficulty === "MIXED" ? null : opts.difficulty;
 
-  for (const term of chapter.directTerms) {
-    const strictQs = await searchTerm(term, opts.classLevel, strictDiff);
-    for (const q of strictQs) addQuestion(q, "direct", term, true);
-
-    if (strictDiff) {
-      const relaxedQs = await searchTerm(term, opts.classLevel, null);
-      for (const q of relaxedQs) addQuestion(q, "direct", term, false);
+  if (binding) {
+    const directQs = await fetchDirectQuestions(chapter, opts.classLevel);
+    for (const q of directQs) {
+      addQuestion(q, "direct", chapter.displayName, true);
+      if (strictDiff) addQuestion(q, "direct", chapter.displayName, false);
     }
   }
 
   for (const term of chapter.extendedTerms) {
-    const strictQs = await searchTerm(term, opts.classLevel, strictDiff);
-    for (const q of strictQs) addQuestion(q, "extended", term, true);
-
-    if (strictDiff) {
-      const relaxedQs = await searchTerm(term, opts.classLevel, null);
-      for (const q of relaxedQs) addQuestion(q, "extended", term, false);
+    try {
+      const extendedQs = await fetchExtendedQuestions(term, opts.classLevel, binding ?? undefined);
+      for (const q of extendedQs) {
+        const isDirectDup = binding && q.question_id && seenThisChapter.has(q.question_id);
+        if (isDirectDup) continue;
+        addQuestion(q, "extended", term, true);
+        if (strictDiff) addQuestion(q, "extended", term, false);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "search failed";
+      warnings.push(`Extended search for "${term}" failed: ${msg}`);
     }
   }
 
@@ -143,6 +157,7 @@ export async function buildChapterPools(
     directRelaxed,
     extendedRelaxed,
     all,
+    warnings,
   };
 }
 

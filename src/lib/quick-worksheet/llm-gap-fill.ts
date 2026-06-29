@@ -4,10 +4,9 @@ import { generateQuestionDraft } from "@/generation/generate/generator";
 import { buildProblemRequestFromForm } from "@/generation/request/problem-request-builder";
 import { buildGenerationContext } from "@/generation/retrieval/context-builder";
 import type { Difficulty, TeacherGenerateForm } from "@/generation/types";
-import { listBooks } from "@/lib/kb/client";
 import { enrichQuestion } from "@/lib/kb/client";
 import type { CatalogChapter } from "@/lib/quick-worksheet/types";
-import { classLevelToKb } from "@/lib/quick-worksheet/chapter-catalog";
+import { resolveKbBinding } from "@/lib/quick-worksheet/kb-bindings";
 import type { PooledQuestion } from "@/lib/quick-worksheet/types";
 import type { WorksheetQuestionType } from "@/types/worksheet";
 import type { WorksheetQuestionSnapshot } from "@/types/worksheet";
@@ -28,19 +27,18 @@ export async function generateGapFillQuestion(opts: {
   questionType: WorksheetQuestionType;
   difficulty: Difficulty;
   exemplars: PooledQuestion[];
+  globalExemplars?: PooledQuestion[];
 }): Promise<WorksheetQuestionSnapshot | null> {
-  const refs = opts.exemplars
+  const pool = [...opts.exemplars, ...(opts.globalExemplars ?? [])];
+  const refs = pool
     .map((p) => enrichQuestion(p.question))
     .filter((q) => q.body?.trim())
     .slice(0, 6);
 
   if (!refs.length) return null;
 
-  const books = await listBooks();
-  const kbClass = classLevelToKb(opts.classLevel);
-  const book =
-    books.find((b) => String(b.class_level).toLowerCase() === kbClass) ?? books[0];
-  if (!book) return null;
+  const binding = await resolveKbBinding(opts.chapter);
+  if (!binding) return null;
 
   const slotDifficulty =
     opts.difficulty === "MIXED"
@@ -48,8 +46,8 @@ export async function generateGapFillQuestion(opts: {
       : opts.difficulty;
 
   const form: TeacherGenerateForm = {
-    documentId: book.document_id,
-    chapterNumber: 1,
+    documentId: binding.documentId,
+    chapterNumber: binding.chapterNumber,
     difficulty: slotDifficulty,
     questionType: TYPE_TO_FILTER[opts.questionType],
     count: 1,
@@ -62,8 +60,8 @@ export async function generateGapFillQuestion(opts: {
   ].slice(0, 4);
 
   const ctx = await buildGenerationContext({
-    documentId: book.document_id,
-    chapterNumber: 1,
+    documentId: binding.documentId,
+    chapterNumber: binding.chapterNumber,
     form,
     referenceQuestions: refs,
     queryHint: opts.chapter.displayName,

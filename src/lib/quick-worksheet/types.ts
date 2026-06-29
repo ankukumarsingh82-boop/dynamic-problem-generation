@@ -2,11 +2,18 @@ import type { Difficulty } from "@/generation/types";
 import type { KbQuestion } from "@/lib/kb/client";
 import type { WorksheetQuestionType } from "@/types/worksheet";
 
+export interface KbBinding {
+  documentId: string;
+  chapterNumber: number;
+}
+
 export interface CatalogChapter {
   id: string;
   displayName: string;
   directTerms: string[];
   extendedTerms: string[];
+  kbBinding?: KbBinding;
+  kbAvailable?: boolean;
 }
 
 export interface ClassOption {

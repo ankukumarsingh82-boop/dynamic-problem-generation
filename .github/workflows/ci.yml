@@ -17,8 +17,7 @@ jobs:
 
     env:
       DATABASE_URL: file:./dev.db
-      KB_API_BASE_URL: https://example.com
-      KB_API_KEY: ci-placeholder
+      KB_DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/postgres
       AZURE_OPENAI_ENDPOINT: https://example.openai.azure.com
       AZURE_OPENAI_API_KEY: ci-placeholder
       AZURE_OPENAI_API_VERSION: 2024-12-01-preview

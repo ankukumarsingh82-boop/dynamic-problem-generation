@@ -1,24 +1,21 @@
 import { NextResponse } from "next/server";
 import { KbApiError } from "@/lib/kb/client";
 
-function kbUpstreamHint(): string {
-  const base = process.env.KB_API_BASE_URL?.replace(/\/$/, "") ?? "";
-  if (!base) {
-    return "Set KB_API_BASE_URL and KB_API_KEY in Vercel project settings (Production).";
+function kbConnectionHint(): string {
+  if (!process.env.KB_DATABASE_URL?.trim()) {
+    return "Set KB_DATABASE_URL in .env to your Supabase Session pooler connection string (Dashboard → Database).";
   }
-  if (/localhost|127\.0\.0\.1/i.test(base)) {
-    return `KB_API_BASE_URL points to ${base} — Vercel cannot reach your local machine. Use the hosted KB API URL (e.g. https://kb-phase1-api-4378.azurewebsites.net).`;
-  }
-  if (process.env.VERCEL) {
-    return `The Curriculum KB API at ${base} returned a server error. Its database may be down — check Azure App Service / kb_postgres health, or try again in a few minutes.`;
-  }
-  return "KB API database error — ensure kb_postgres is running (docker compose -f infra/docker-compose.yml up -d postgres) and restart kb_api.";
+  return "Could not reach the Curriculum KB database. Check KB_DATABASE_URL (use aws-1-ap-northeast-2.pooler.supabase.com:5432 for this project) and restart the dev server.";
 }
 
 export function kbRouteError(err: unknown): NextResponse {
   if (err instanceof KbApiError) {
     const message =
-      err.message === "Internal Server Error" ? kbUpstreamHint() : err.message;
+      err.message.includes("connect") ||
+      err.message.includes("ECONNREFUSED") ||
+      err.message.includes("certificate")
+        ? kbConnectionHint()
+        : err.message;
     return NextResponse.json({ error: message }, { status: err.status });
   }
   if (err instanceof Error) {
