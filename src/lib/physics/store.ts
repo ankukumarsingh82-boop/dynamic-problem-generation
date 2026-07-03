@@ -1,5 +1,13 @@
+import { randomUUID } from "crypto";
 import { prisma } from "@/lib/db/prisma";
+import {
+  blobListPhysicsDrafts,
+  blobSavePhysicsDraft,
+  blobUpdatePhysicsDraftStatus,
+  type PhysicsDraftReviewRow,
+} from "@/lib/db/draft-blob";
 import { isDatabasePersistEnabled } from "@/lib/db/persist";
+import { isBlobPersistEnabled } from "@/lib/db/worksheet-blob";
 import type { PhysicsGenerateResponse, PhysicsTeacherForm } from "@/physics/types";
 import { shouldAutoApprove } from "@/generation/validate/mpg-scorer";
 import { shouldAutoApprovePhysics } from "@/lib/physics/validate/mpg-scorer";
@@ -8,6 +16,35 @@ export const PHYSICS_DOC_PREFIX = "physics:";
 
 export function physicsDocumentId(topicSlug: string): string {
   return `${PHYSICS_DOC_PREFIX}${topicSlug}`;
+}
+
+function buildPhysicsDraftRow(g: PhysicsGenerateResponse["generated"][number]): PhysicsDraftReviewRow {
+  const autoApprove =
+    g.validation.mpg_scores &&
+    (shouldAutoApprovePhysics(g.validation.mpg_scores) ||
+      shouldAutoApprove(g.validation.mpg_scores));
+
+  return {
+    id: randomUUID(),
+    body: g.body,
+    answer: g.answer,
+    status: autoApprove ? "APPROVED" : "PENDING",
+    difficulty: g.difficulty,
+    createdAt: new Date().toISOString(),
+    meta: {
+      exam_tier: g.exam_tier,
+      reference_label: g.reference_label,
+      question_type: g.question_type,
+      options: g.options,
+      correct_option: g.correct_option,
+    },
+    validation: {
+      ...g.validation,
+      novelty_score: g.novelty_score,
+      mutation: g.mutation,
+    },
+    solutionSteps: g.solution_steps,
+  };
 }
 
 export async function savePhysicsGenerationSession(opts: {
@@ -19,6 +56,13 @@ export async function savePhysicsGenerationSession(opts: {
   elapsedMs: number;
 }) {
   if (!isDatabasePersistEnabled()) {
+    if (!isBlobPersistEnabled()) {
+      return;
+    }
+
+    for (const g of opts.generated) {
+      await blobSavePhysicsDraft(buildPhysicsDraftRow(g));
+    }
     return;
   }
 
@@ -78,37 +122,51 @@ export async function savePhysicsGenerationSession(opts: {
 }
 
 export async function listPhysicsDrafts(status: "PENDING" | "APPROVED" | "REJECTED" = "PENDING") {
-  const drafts = await prisma.generatedQuestionDraft.findMany({
-    where: {
-      status,
-      documentId: { startsWith: PHYSICS_DOC_PREFIX },
-    },
-    orderBy: { createdAt: "desc" },
-    take: 50,
-  });
+  if (isDatabasePersistEnabled()) {
+    const drafts = await prisma.generatedQuestionDraft.findMany({
+      where: {
+        status,
+        documentId: { startsWith: PHYSICS_DOC_PREFIX },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    });
 
-  return drafts.map((d) => ({
-    id: d.id,
-    body: d.body,
-    answer: d.answer,
-    status: d.status,
-    difficulty: d.difficulty,
-    createdAt: d.createdAt.toISOString(),
-    meta: JSON.parse(d.generationMetaJson) as {
-      exam_tier?: string;
-      reference_label?: string;
-      question_type?: string;
-      options?: { key: string; text: string }[];
-      correct_option?: string;
-    },
-    validation: d.validationJson ? JSON.parse(d.validationJson) : null,
-    solutionSteps: JSON.parse(d.solutionSteps) as string[],
-  }));
+    return drafts.map((d) => ({
+      id: d.id,
+      body: d.body,
+      answer: d.answer,
+      status: d.status,
+      difficulty: d.difficulty,
+      createdAt: d.createdAt.toISOString(),
+      meta: JSON.parse(d.generationMetaJson) as PhysicsDraftReviewRow["meta"],
+      validation: d.validationJson ? JSON.parse(d.validationJson) : null,
+      solutionSteps: JSON.parse(d.solutionSteps) as string[],
+    }));
+  }
+
+  if (isBlobPersistEnabled()) {
+    return blobListPhysicsDrafts(status);
+  }
+
+  return [];
 }
 
 export async function updatePhysicsDraftStatus(id: string, status: "APPROVED" | "REJECTED") {
-  return prisma.generatedQuestionDraft.update({
-    where: { id },
-    data: { status },
-  });
+  if (isDatabasePersistEnabled()) {
+    return prisma.generatedQuestionDraft.update({
+      where: { id },
+      data: { status },
+    });
+  }
+
+  if (isBlobPersistEnabled()) {
+    const updated = await blobUpdatePhysicsDraftStatus(id, status);
+    if (!updated) {
+      throw new Error("Draft not found");
+    }
+    return updated;
+  }
+
+  throw new Error("Draft storage is not configured");
 }

@@ -1,25 +1,19 @@
+import { randomUUID } from "crypto";
 import { prisma } from "@/lib/db/prisma";
+import {
+  blobListMathDrafts,
+  blobSaveMathDraft,
+  blobUpdateMathDraftStatus,
+  type MathDraftReviewRow,
+} from "@/lib/db/draft-blob";
 import { isDatabasePersistEnabled } from "@/lib/db/persist";
+import { isBlobPersistEnabled } from "@/lib/db/worksheet-blob";
 import { PHYSICS_DOC_PREFIX } from "@/lib/physics/store";
 import type { GeneratedQuestionDraft, TeacherGenerateForm } from "@/generation/types";
 import { shouldAutoApprove } from "@/generation/validate/mpg-scorer";
 import type { KbQuestionEnriched } from "@/generation/types";
 
-export type MathDraftReviewRow = {
-  id: string;
-  body: string;
-  answer: string;
-  status: string;
-  difficulty: string;
-  createdAt: string;
-  questionType: string;
-  options: { key: string; text: string }[] | null;
-  correctOption: string | null;
-  solutionSteps: string[];
-  documentId: string;
-  chapterNumber: number;
-  validation: Record<string, unknown> | null;
-};
+export type { MathDraftReviewRow };
 
 function formatMathDraftForReview(
   d: Awaited<ReturnType<typeof prisma.generatedQuestionDraft.findMany>>[number]
@@ -43,6 +37,31 @@ function formatMathDraftForReview(
 
 export { prisma };
 
+function buildMathDraftRow(opts: {
+  id: string;
+  sessionId: string;
+  form: TeacherGenerateForm;
+  draft: GeneratedQuestionDraft;
+  status: "PENDING" | "APPROVED";
+}): MathDraftReviewRow {
+  const g = opts.draft;
+  return {
+    id: opts.id,
+    body: g.body,
+    answer: g.answer,
+    status: opts.status,
+    difficulty: g.difficulty,
+    createdAt: new Date().toISOString(),
+    questionType: g.question_type,
+    options: g.options ?? null,
+    correctOption: g.correct_option ?? null,
+    solutionSteps: g.solution_steps,
+    documentId: opts.form.documentId,
+    chapterNumber: opts.form.chapterNumber,
+    validation: g.validation as Record<string, unknown>,
+  };
+}
+
 export async function saveGenerationSession(opts: {
   sessionId: string;
   form: TeacherGenerateForm;
@@ -52,6 +71,23 @@ export async function saveGenerationSession(opts: {
   elapsedMs: number;
 }) {
   if (!isDatabasePersistEnabled()) {
+    if (!isBlobPersistEnabled()) {
+      return;
+    }
+
+    for (const g of opts.generated) {
+      const autoApprove =
+        g.validation.mpg_scores && shouldAutoApprove(g.validation.mpg_scores);
+      await blobSaveMathDraft(
+        buildMathDraftRow({
+          id: randomUUID(),
+          sessionId: opts.sessionId,
+          form: opts.form,
+          draft: g,
+          status: autoApprove ? "APPROVED" : "PENDING",
+        })
+      );
+    }
     return;
   }
 
@@ -102,15 +138,23 @@ export async function saveGenerationSession(opts: {
 }
 
 export async function listDrafts(status?: "PENDING" | "APPROVED" | "REJECTED") {
-  const drafts = await prisma.generatedQuestionDraft.findMany({
-    where: {
-      ...(status ? { status } : {}),
-      NOT: { documentId: { startsWith: PHYSICS_DOC_PREFIX } },
-    },
-    orderBy: { createdAt: "desc" },
-    take: 50,
-  });
-  return drafts.map(formatMathDraftForReview);
+  if (isDatabasePersistEnabled()) {
+    const drafts = await prisma.generatedQuestionDraft.findMany({
+      where: {
+        ...(status ? { status } : {}),
+        NOT: { documentId: { startsWith: PHYSICS_DOC_PREFIX } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    });
+    return drafts.map(formatMathDraftForReview);
+  }
+
+  if (isBlobPersistEnabled()) {
+    return blobListMathDrafts(status);
+  }
+
+  return [];
 }
 
 export async function updateDraftStatus(
@@ -119,12 +163,24 @@ export async function updateDraftStatus(
   teacherNotes?: string,
   body?: string
 ) {
-  return prisma.generatedQuestionDraft.update({
-    where: { id },
-    data: {
-      status,
-      teacherNotes,
-      ...(body ? { body } : {}),
-    },
-  });
+  if (isDatabasePersistEnabled()) {
+    return prisma.generatedQuestionDraft.update({
+      where: { id },
+      data: {
+        status,
+        teacherNotes,
+        ...(body ? { body } : {}),
+      },
+    });
+  }
+
+  if (isBlobPersistEnabled()) {
+    const updated = await blobUpdateMathDraftStatus(id, status);
+    if (!updated) {
+      throw new Error("Draft not found");
+    }
+    return updated;
+  }
+
+  throw new Error("Draft storage is not configured");
 }

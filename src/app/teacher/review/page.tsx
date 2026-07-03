@@ -30,13 +30,24 @@ export default function TeacherReviewPage() {
   const [statusFilter, setStatusFilter] = useState<ReviewStatusFilter>("PENDING");
   const [drafts, setDrafts] = useState<DraftRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const res = await fetch(`/api/generation/drafts?status=${statusFilter}`);
-    const data = (await res.json()) as { drafts?: DraftRow[] };
-    setDrafts(data.drafts ?? []);
-    setLoading(false);
+    setLoadError(null);
+    try {
+      const res = await fetch(`/api/generation/drafts?status=${statusFilter}`);
+      if (!res.ok) {
+        throw new Error(`Failed to load drafts (${res.status})`);
+      }
+      const data = (await res.json()) as { drafts?: DraftRow[] };
+      setDrafts(data.drafts ?? []);
+    } catch (error) {
+      setDrafts([]);
+      setLoadError(error instanceof Error ? error.message : "Failed to load drafts");
+    } finally {
+      setLoading(false);
+    }
   }, [statusFilter]);
 
   useEffect(() => {
@@ -72,7 +83,12 @@ export default function TeacherReviewPage() {
       </div>
 
       {loading && <p className="text-slate-500">Loading…</p>}
-      {!loading && drafts.length === 0 && (
+      {!loading && loadError && (
+        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {loadError}
+        </p>
+      )}
+      {!loading && !loadError && drafts.length === 0 && (
         <p className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center text-slate-500">
           {emptyMessage}
         </p>
