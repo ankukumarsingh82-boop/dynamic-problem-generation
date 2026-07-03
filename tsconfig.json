@@ -24,7 +24,7 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    "physgen-engine/**/*.ts"
+    "physgen-engine/layer3-engine/path-a/**/*.ts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", "physgen-engine/layer3-engine/axioms", "physgen-engine/layer3-engine/constraints", "physgen-engine/layer3-engine/generation", "physgen-engine/layer3-engine/solvers", "physgen-engine/layer3-engine/templates", "physgen-engine/layer3-engine/verification"]
 }
