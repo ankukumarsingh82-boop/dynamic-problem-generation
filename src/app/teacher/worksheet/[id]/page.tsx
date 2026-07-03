@@ -19,7 +19,7 @@ export default function WorksheetPage({ params }: { params: Promise<{ id: string
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [showAnswerKey, setShowAnswerKey] = useState(false);
+  const [paperPreset, setPaperPreset] = useState<import("@/types/worksheet-export").WorksheetPaperPreset>("assignment");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -228,7 +228,7 @@ export default function WorksheetPage({ params }: { params: Promise<{ id: string
             section={section}
             startQuestionNumber={start}
             isEditing={isEditing}
-            showAnswerKey={showAnswerKey}
+            showAnswerKey={false}
             worksheetId={worksheetId!}
             onSectionChange={(patch) => updateSection(si, patch)}
             onQuestionChange={(qi, patch) => updateQuestion(si, qi, patch)}
@@ -240,9 +240,9 @@ export default function WorksheetPage({ params }: { params: Promise<{ id: string
       </div>
 
       <WorksheetActionBar
-        showAnswerKey={showAnswerKey}
-        onToggleAnswerKey={() => setShowAnswerKey((s) => !s)}
-        onPrint={() => window.print()}
+        worksheetId={worksheetId!}
+        paperPreset={paperPreset}
+        onPaperPresetChange={setPaperPreset}
       />
     </TeacherShell>
   );

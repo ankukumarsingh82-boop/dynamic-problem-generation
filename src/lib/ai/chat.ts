@@ -1,37 +1,54 @@
+import { requireAzureOpenAiEndpoint } from "@/lib/ai/azure-config";
+import { formatAiFetchError } from "@/lib/ai/fetch-error";
+
 export async function chatCompletion(opts: {
   system: string;
   user: string;
   temperature?: number;
   maxTokens?: number;
 }): Promise<string> {
-  const endpoint = process.env.AZURE_OPENAI_ENDPOINT?.replace(/\/$/, "");
+  const endpoint = requireAzureOpenAiEndpoint();
   const apiKey = process.env.AZURE_OPENAI_API_KEY ?? process.env.OPENAI_API_KEY;
   const deployment = process.env.AZURE_OPENAI_CHAT_DEPLOYMENT ?? process.env.OPENAI_MODEL ?? "gpt-4o";
   const apiVersion = process.env.AZURE_OPENAI_API_VERSION ?? "2024-12-01-preview";
-  const maxOut = opts.maxTokens ?? 2500;
+  const maxOut = opts.maxTokens ?? defaultMaxCompletionTokens(deployment);
 
   const messages = [
     { role: "system" as const, content: opts.system },
     { role: "user" as const, content: opts.user },
   ];
 
-  if (endpoint && process.env.AZURE_OPENAI_API_KEY) {
+  if (process.env.AZURE_OPENAI_API_KEY) {
     const url = `${endpoint}/openai/deployments/${deployment}/chat/completions?api-version=${apiVersion}`;
     const body = buildAzureChatBody(deployment, messages, maxOut, opts.temperature);
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "api-key": process.env.AZURE_OPENAI_API_KEY,
-      },
-      body: JSON.stringify(body),
-    });
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "api-key": process.env.AZURE_OPENAI_API_KEY,
+        },
+        body: JSON.stringify(body),
+      });
+    } catch (err) {
+      throw formatAiFetchError(err, "chat completion");
+    }
     if (!res.ok) {
       const errText = await res.text();
       throw new Error(`Azure OpenAI error (${res.status}): ${errText.slice(0, 300)}`);
     }
-    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    return data.choices?.[0]?.message?.content?.trim() ?? "";
+    const data = (await res.json()) as {
+      choices?: { message?: { content?: string }; finish_reason?: string }[];
+    };
+    const choice = data.choices?.[0];
+    const content = choice?.message?.content?.trim() ?? "";
+    if (!content) {
+      console.warn(
+        `[chatCompletion] empty content from ${deployment}; finish_reason=${choice?.finish_reason ?? "unknown"}`
+      );
+    }
+    return content;
   }
 
   if (process.env.OPENAI_API_KEY) {
@@ -59,6 +76,12 @@ export async function chatCompletion(opts: {
 /** GPT-5 / o-series Azure deployments reject max_tokens and temperature. */
 function isGpt5OrReasoningDeployment(deployment: string): boolean {
   return /gpt-5|^o[13]/i.test(deployment);
+}
+
+function defaultMaxCompletionTokens(deployment: string): number {
+  const env = parseInt(process.env.GENERATION_MAX_COMPLETION_TOKENS ?? "", 10);
+  if (Number.isFinite(env) && env > 0) return env;
+  return isGpt5OrReasoningDeployment(deployment) ? 8192 : 2500;
 }
 
 function buildAzureChatBody(

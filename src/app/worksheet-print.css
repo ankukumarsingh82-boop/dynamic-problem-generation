@@ -1,0 +1,33 @@
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .worksheet-print-document {
+    box-shadow: none !important;
+    margin: 0 !important;
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .worksheet-print-question {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .worksheet-print-section {
+    break-inside: auto;
+  }
+}
+
+@media screen {
+  .print-only {
+    display: none;
+  }
+}

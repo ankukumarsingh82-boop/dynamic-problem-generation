@@ -9,6 +9,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      "@physgen": path.resolve(__dirname, "./physgen-engine"),
     },
   },
 });

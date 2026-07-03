@@ -133,4 +133,51 @@ describe("violatesMcqContract", () => {
       )
     ).toBe(true);
   });
+
+  it("flags missing options when stem says which of the following", () => {
+    expect(
+      violatesMcqContract(
+        {
+          body: "Which one of the following pairs (v, L) is correct?",
+          question_type: "short_answer",
+          options: undefined,
+          correct_option: null,
+        },
+        {
+          question_type: "problem_solving",
+          knowledge_points: [],
+          difficulty: "medium",
+          bloom_level: "apply",
+          generation_mode: "ISOMORPHIC_VARIANT",
+          instruction: "",
+        }
+      )
+    ).toBe(true);
+  });
+
+  it("passes when stem is mcq-like and four options present", () => {
+    expect(
+      violatesMcqContract(
+        {
+          body: "Which of the following is true?",
+          question_type: "mcq",
+          options: [
+            { key: "A", text: "1" },
+            { key: "B", text: "2" },
+            { key: "C", text: "3" },
+            { key: "D", text: "4" },
+          ],
+          correct_option: "B",
+        },
+        {
+          question_type: "problem_solving",
+          knowledge_points: [],
+          difficulty: "medium",
+          bloom_level: "apply",
+          generation_mode: "ISOMORPHIC_VARIANT",
+          instruction: "",
+        }
+      )
+    ).toBe(false);
+  });
 });

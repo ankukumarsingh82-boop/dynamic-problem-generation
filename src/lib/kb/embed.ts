@@ -1,7 +1,9 @@
+import { resolveAzureOpenAiEndpoint } from "@/lib/ai/azure-config";
+
 const EMBEDDING_DIM = 1536;
 
 export async function embedQuery(text: string): Promise<number[] | null> {
-  const endpoint = process.env.AZURE_OPENAI_ENDPOINT?.replace(/\/$/, "");
+  const endpoint = resolveAzureOpenAiEndpoint();
   const apiKey = process.env.AZURE_OPENAI_API_KEY;
   const deployment =
     process.env.AZURE_OPENAI_EMBEDDING_DEPLOYMENT ?? "text-embedding-3-large";

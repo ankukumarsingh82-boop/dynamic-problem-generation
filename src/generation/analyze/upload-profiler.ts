@@ -12,7 +12,9 @@ import type {
   UploadedReference,
 } from "@/generation/types";
 
-const PROFILE_SYSTEM = `You analyze math questions and produce structured metadata for problem generation (first-principles profiling).
+export type UploadProfileSubject = "math" | "physics";
+
+const PROFILE_SYSTEM_MATH = `You analyze math questions and produce structured metadata for problem generation (first-principles profiling).
 Return ONLY a JSON array with one object per input question, same order.
 Each object:
 {
@@ -31,6 +33,33 @@ Rules:
 - knowledge_points: 1–3 specific math topics from the question content
 - cognitive_move: describe HOW to solve, not where the question came from
 - Do NOT infer exam or competition labels`;
+
+const PROFILE_SYSTEM_PHYSICS = `You analyze physics questions (mechanics, JEE, INPhO, NCERT) and produce structured metadata for problem generation (first-principles profiling).
+Return ONLY a JSON array with one object per input question, same order.
+Each object:
+{
+  "question_type": "mcq|short_answer|long_answer|case_study|proof|fill_blank",
+  "difficulty": "EASY|MEDIUM|HARD",
+  "bloom_level": "remember|understand|apply|analyze|evaluate",
+  "knowledge_points": ["concept1", "concept2"],
+  "options": [{"key":"A","text":"..."}, ...],
+  "correct_option": "A or null",
+  "cognitive_structure": "compute|prove|always_sometimes_never|construct|explore|case_study",
+  "cognitive_move": "short phrase describing the solving approach (e.g. resolve forces on incline and apply Newton's second law)",
+  "generation_mode_hint": "ISOMORPHIC_VARIANT|MISCONCEPTION_PROBE"
+}
+Rules:
+- Base difficulty on physics reasoning depth (steps, coupling of concepts), NOT exam name or source
+- If input has 4 options or (A)(B)(C)(D) pattern → question_type MUST be mcq — never downgrade to short_answer
+- knowledge_points: 1–3 specific physics topics (e.g. friction, circular motion, energy)
+- cognitive_move: describe HOW to solve using physics laws, not where the question came from
+- MCQ → generation_mode_hint MISCONCEPTION_PROBE; numeric/short → ISOMORPHIC_VARIANT
+- Do NOT infer exam or competition labels`;
+
+const PROFILE_SYSTEM_BY_SUBJECT: Record<UploadProfileSubject, string> = {
+  math: PROFILE_SYSTEM_MATH,
+  physics: PROFILE_SYSTEM_PHYSICS,
+};
 
 type RawProfile = {
   question_type?: string;
@@ -126,10 +155,12 @@ function normalizeDifficulty(d?: string): string {
 }
 
 export async function profileUploadedQuestions(
-  refs: UploadedReference[]
+  refs: UploadedReference[],
+  opts?: { subject?: UploadProfileSubject }
 ): Promise<UploadedReference[]> {
   if (!refs.length) return refs;
 
+  const subject = opts?.subject ?? "math";
   const heuristics = refs.map((r) => mergeProfile(r, undefined));
 
   try {
@@ -142,7 +173,7 @@ export async function profileUploadedQuestions(
     }));
 
     const raw = await chatCompletion({
-      system: PROFILE_SYSTEM,
+      system: PROFILE_SYSTEM_BY_SUBJECT[subject],
       user: `Analyze these questions:\n${JSON.stringify(payload)}`,
       temperature: 0.1,
       maxTokens: 4000,

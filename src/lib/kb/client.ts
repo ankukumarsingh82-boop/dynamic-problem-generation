@@ -319,12 +319,13 @@ export function pickReferences(
   count: number,
   pinnedIds?: string[]
 ): KbQuestion[] {
-  const pinned = pinnedIds?.length
-    ? questions.filter((q) => q.question_id && pinnedIds.includes(q.question_id))
-    : [];
+  if (pinnedIds?.length) {
+    return questions
+      .filter((q) => q.question_id && pinnedIds.includes(q.question_id))
+      .slice(0, 3);
+  }
 
-  const pool = questions.filter((q) => !pinned.some((p) => p.question_id === q.question_id));
-  const shuffled = [...pool].sort(() => Math.random() - 0.5);
-  const need = Math.max(2, Math.min(4, count)) - pinned.length;
-  return [...pinned.slice(0, 3), ...shuffled.slice(0, Math.max(0, need))];
+  const shuffled = [...questions].sort(() => Math.random() - 0.5);
+  const need = Math.max(2, Math.min(4, count));
+  return shuffled.slice(0, need);
 }

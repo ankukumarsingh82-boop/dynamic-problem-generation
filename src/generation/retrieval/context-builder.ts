@@ -62,7 +62,12 @@ export async function buildGenerationContext(opts: {
 }): Promise<GenerationContext> {
   const { documentId, chapterNumber, form, slot, referenceQuestions } = opts;
 
-  const books = await listBooks();
+  let books: Awaited<ReturnType<typeof listBooks>> = [];
+  try {
+    books = await listBooks();
+  } catch {
+    books = [];
+  }
   const book = books.find((b) => b.document_id === documentId);
   const classLevel = String(book?.class_level ?? "class_08");
   const subject = book?.subject ?? "mathematics";

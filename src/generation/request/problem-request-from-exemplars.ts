@@ -175,14 +175,39 @@ export function inferQuestionTypeFromUploads(
 }
 
 export function violatesMcqContract(
-  draft: { question_type?: string; options?: unknown[]; correct_option?: string | null },
+  draft: {
+    body?: string;
+    question_type?: string;
+    options?: unknown[];
+    correct_option?: string | null;
+  },
   request: ProblemRequest
 ): boolean {
-  if (request.question_type !== "mcq") return false;
+  const needsMcqFormat =
+    request.question_type === "mcq" ||
+    draft.question_type === "mcq" ||
+    looksLikeMcqStem(draft.body ?? "");
+
+  if (!needsMcqFormat) return false;
+
   return (
     draft.question_type !== "mcq" ||
     !draft.options ||
     draft.options.length < 4 ||
     !draft.correct_option
   );
+}
+
+/** Stem phrasing that implies MCQ even when request type was not set to mcq. */
+export function looksLikeMcqStem(body: string): boolean {
+  const patterns = [
+    /\bwhich of the following\b/i,
+    /\bwhich one of the following\b/i,
+    /\bwhich among the following\b/i,
+    /\bwhich (option|statement|pair|pairs)\b/i,
+    /\bstatements? (is|are) (true|correct|wrong)\b/i,
+    /\bcorrect (option|choice|statement)\b/i,
+    /\bselect the correct\b/i,
+  ];
+  return patterns.some((re) => re.test(body));
 }

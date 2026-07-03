@@ -1,4 +1,6 @@
 import { stripJsonFences } from "@/lib/ai/chat";
+import { requireAzureOpenAiEndpoint } from "@/lib/ai/azure-config";
+import { formatAiFetchError } from "@/lib/ai/fetch-error";
 
 type VisionMessage = {
   role: "system" | "user";
@@ -43,14 +45,14 @@ export async function chatVisionCompletion(opts: {
   mimeType: string;
   maxTokens?: number;
 }): Promise<string> {
-  const endpoint = process.env.AZURE_OPENAI_ENDPOINT?.replace(/\/$/, "");
+  const endpoint = requireAzureOpenAiEndpoint();
   const apiKey = process.env.AZURE_OPENAI_API_KEY;
   const deployment = visionDeployment();
   const apiVersion = process.env.AZURE_OPENAI_API_VERSION ?? "2024-12-01-preview";
   const maxOut = opts.maxTokens ?? 4000;
 
-  if (!endpoint || !apiKey) {
-    throw new Error("Configure AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_API_KEY for image extraction");
+  if (!apiKey) {
+    throw new Error("Configure AZURE_OPENAI_API_KEY for image extraction");
   }
 
   const dataUrl = `data:${opts.mimeType};base64,${opts.imageBase64}`;
@@ -66,14 +68,19 @@ export async function chatVisionCompletion(opts: {
   ];
 
   const url = `${endpoint}/openai/deployments/${deployment}/chat/completions?api-version=${apiVersion}`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "api-key": apiKey,
-    },
-    body: JSON.stringify(buildAzureVisionBody(deployment, messages, maxOut)),
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "api-key": apiKey,
+      },
+      body: JSON.stringify(buildAzureVisionBody(deployment, messages, maxOut)),
+    });
+  } catch (err) {
+    throw formatAiFetchError(err, "vision extraction");
+  }
 
   if (!res.ok) {
     const errText = await res.text();

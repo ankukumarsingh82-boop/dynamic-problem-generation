@@ -34,16 +34,33 @@ describe("buildReferencePool", () => {
     expect(pool.some((r) => r.question_id === "upload-u1")).toBe(true);
   });
 
-  it("respects pinned upload ids", () => {
+  it("uses only pinned references when pins are set", () => {
     const pool = buildReferencePool({
-      kbQuestions: [kbQ("kb-1", "KB question"), kbQ("kb-2", "KB question two")],
-      uploadedReferences: [upload("u1", "Upload one"), upload("u2", "Upload two")],
+      kbQuestions: [kbQ("kb-1", "KB matrix question"), kbQ("kb-2", "KB question two")],
+      uploadedReferences: [upload("u1", "Calculus upload"), upload("u2", "Upload two")],
       difficulty: "MIXED",
       questionType: "all",
       generateCount: 5,
-      pinnedReferenceIds: ["upload-u2"],
+      pinnedReferenceIds: ["upload-u1"],
     });
-    expect(pool.some((r) => r.question_id === "upload-u2")).toBe(true);
+    expect(pool).toHaveLength(1);
+    expect(pool[0].question_id).toBe("upload-u1");
+    expect(pool[0].body).toContain("Calculus");
+    expect(pool.some((r) => r.question_id === "kb-1")).toBe(false);
+    expect(pool.some((r) => r.question_id === "upload-u2")).toBe(false);
+  });
+
+  it("uses only pinned KB references when pins are set", () => {
+    const pool = buildReferencePool({
+      kbQuestions: [kbQ("kb-1", "KB one"), kbQ("kb-2", "KB two")],
+      uploadedReferences: [upload("u1", "Upload one")],
+      difficulty: "MIXED",
+      questionType: "all",
+      generateCount: 3,
+      pinnedReferenceIds: ["kb-2"],
+    });
+    expect(pool).toHaveLength(1);
+    expect(pool[0].question_id).toBe("kb-2");
   });
 
   it("works with upload-only pool", () => {

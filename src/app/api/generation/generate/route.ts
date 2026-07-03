@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateFromTeacherForm } from "@/generation/orchestrator";
 import type { TeacherGenerateForm, UploadedReference } from "@/generation/types";
+import { sanitizeRgdConfig } from "@/lib/math/rgd";
+import { sanitizeMathTeacherDirective } from "@/lib/math/directive/compiler";
+import { listBooksWithChapters } from "@/lib/kb/client";
 
 function sanitizeUploadedReferences(raw: unknown): UploadedReference[] | undefined {
   if (!Array.isArray(raw)) return undefined;
@@ -24,8 +27,34 @@ function sanitizeUploadedReferences(raw: unknown): UploadedReference[] | undefin
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as Partial<TeacherGenerateForm>;
+    const uploadedReferences = sanitizeUploadedReferences(body.uploadedReferences);
+    const hasUploads = Boolean(uploadedReferences?.length);
 
-    if (!body.documentId || body.chapterNumber == null) {
+    let documentId = body.documentId?.trim() ?? "";
+    let chapterNumber =
+      body.chapterNumber != null ? Number(body.chapterNumber) : null;
+
+    if (hasUploads && (!documentId || chapterNumber == null || Number.isNaN(chapterNumber))) {
+      try {
+        const books = await listBooksWithChapters();
+        const book = books.find((b) => b.document_id === documentId) ?? books[0];
+        if (book) {
+          documentId = book.document_id;
+          chapterNumber =
+            chapterNumber ??
+            book.chapters[0]?.chapter_number ??
+            1;
+        } else {
+          documentId = "upload";
+          chapterNumber = chapterNumber ?? 1;
+        }
+      } catch {
+        documentId = "upload";
+        chapterNumber = chapterNumber ?? 1;
+      }
+    }
+
+    if (!hasUploads && (!documentId || chapterNumber == null || Number.isNaN(chapterNumber))) {
       return NextResponse.json(
         { error: "documentId and chapterNumber are required" },
         { status: 400 }
@@ -35,13 +64,15 @@ export async function POST(request: NextRequest) {
     const count = Math.min(20, Math.max(1, body.count ?? 1));
 
     const form: TeacherGenerateForm = {
-      documentId: body.documentId,
-      chapterNumber: Number(body.chapterNumber),
+      documentId,
+      chapterNumber: Number(chapterNumber),
       difficulty: body.difficulty ?? "MEDIUM",
       questionType: body.questionType ?? "all",
       count,
       pinnedReferenceIds: body.pinnedReferenceIds?.slice(0, 3),
-      uploadedReferences: sanitizeUploadedReferences(body.uploadedReferences),
+      uploadedReferences,
+      rgd: sanitizeRgdConfig(body.rgd),
+      directive: sanitizeMathTeacherDirective(body.directive),
     };
 
     const result = await generateFromTeacherForm(form);

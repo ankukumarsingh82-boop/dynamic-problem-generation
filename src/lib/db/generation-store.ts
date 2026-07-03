@@ -1,8 +1,45 @@
 import { prisma } from "@/lib/db/prisma";
 import { isDatabasePersistEnabled } from "@/lib/db/persist";
+import { PHYSICS_DOC_PREFIX } from "@/lib/physics/store";
 import type { GeneratedQuestionDraft, TeacherGenerateForm } from "@/generation/types";
 import { shouldAutoApprove } from "@/generation/validate/mpg-scorer";
 import type { KbQuestionEnriched } from "@/generation/types";
+
+export type MathDraftReviewRow = {
+  id: string;
+  body: string;
+  answer: string;
+  status: string;
+  difficulty: string;
+  createdAt: string;
+  questionType: string;
+  options: { key: string; text: string }[] | null;
+  correctOption: string | null;
+  solutionSteps: string[];
+  documentId: string;
+  chapterNumber: number;
+  validation: Record<string, unknown> | null;
+};
+
+function formatMathDraftForReview(
+  d: Awaited<ReturnType<typeof prisma.generatedQuestionDraft.findMany>>[number]
+): MathDraftReviewRow {
+  return {
+    id: d.id,
+    body: d.body,
+    answer: d.answer,
+    status: d.status,
+    difficulty: d.difficulty,
+    createdAt: d.createdAt.toISOString(),
+    questionType: d.questionTypeOut,
+    options: d.options ? (JSON.parse(d.options) as { key: string; text: string }[]) : null,
+    correctOption: d.correctOption,
+    solutionSteps: JSON.parse(d.solutionSteps) as string[],
+    documentId: d.documentId,
+    chapterNumber: d.chapterNumber,
+    validation: d.validationJson ? (JSON.parse(d.validationJson) as Record<string, unknown>) : null,
+  };
+}
 
 export { prisma };
 
@@ -65,11 +102,15 @@ export async function saveGenerationSession(opts: {
 }
 
 export async function listDrafts(status?: "PENDING" | "APPROVED" | "REJECTED") {
-  return prisma.generatedQuestionDraft.findMany({
-    where: status ? { status } : undefined,
+  const drafts = await prisma.generatedQuestionDraft.findMany({
+    where: {
+      ...(status ? { status } : {}),
+      NOT: { documentId: { startsWith: PHYSICS_DOC_PREFIX } },
+    },
     orderBy: { createdAt: "desc" },
     take: 50,
   });
+  return drafts.map(formatMathDraftForReview);
 }
 
 export async function updateDraftStatus(

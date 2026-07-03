@@ -29,6 +29,10 @@ export interface TeacherGenerateForm {
   pinnedReferenceIds?: string[];
   /** Questions extracted from teacher-uploaded PDF/image (optional). */
   uploadedReferences?: UploadedReference[];
+  /** Reasoning Graph Diversity — off by default */
+  rgd?: import("@/lib/math/rgd/types").MathRgdConfig;
+  /** Optional teacher style controls — presets + free text. */
+  directive?: import("@/lib/math/directive/types").MathTeacherDirective;
 }
 
 /** Reference question parsed from an uploaded PDF or image (not in Curriculum KB). */
@@ -62,6 +66,21 @@ export interface ProblemRequest {
   misconception_target?: string;
   generation_mode: GenerationMode;
   instruction: string;
+  /** Serialized teacher style controls (physics UI). */
+  teacher_directive?: {
+    preset?: string | null;
+    custom_prompt?: string | null;
+    secondary_concepts?: string[];
+    surface_style?: string | null;
+    diagram_preference?: string | null;
+  };
+  /** Serialized when RGD mode is active */
+  rgd?: {
+    enabled: boolean;
+    min_score?: number;
+    assigned_target?: string;
+    assigned_path?: string[];
+  };
 }
 
 export interface BlueprintSlot {
@@ -102,12 +121,20 @@ export interface GeneratedQuestionDraft {
   bloom_level: string;
   difficulty: "EASY" | "MEDIUM" | "HARD";
   common_error_codes: string[];
+  diagram_spec?: {
+    type: string;
+    description: string;
+    labels?: string[];
+  };
   validation: {
     self_play_consistent: boolean | null;
     multi_agent_pass: boolean | null;
     expert_feedback: string | null;
     shadow_solution_steps: string[] | null;
     mpg_scores: MpgDimensionScores | null;
+    rgd?: import("@/lib/math/rgd/types").RgdValidationSummary | null;
+    pedagogy?: import("@/lib/math/pedagogy/types").PedagogyValidationSummary | null;
+    narrative?: import("@/math/types").NarrativeValidationSummary | null;
   };
   generation_meta: {
     mode: GenerationMode;

@@ -1,6 +1,7 @@
 "use client";
 
 import { MathText } from "@/components/MathText";
+import { prepareSolutionSteps } from "@/lib/math/normalize-solution";
 import { AiEditModal } from "@/components/worksheet/AiEditModal";
 import {
   displayQuestionContent,
@@ -36,6 +37,7 @@ export function WorksheetQuestionCard({
 }) {
   const content = displayQuestionContent(item);
   const [aiOpen, setAiOpen] = useState(false);
+  const normalizeBare = item.source === "generated";
 
   return (
     <>
@@ -52,7 +54,7 @@ export function WorksheetQuestionCard({
               />
             ) : (
               <span className="font-normal">
-                <MathText text={content.body} />
+                <MathText text={content.body} normalizeBare={normalizeBare} />
               </span>
             )}
             <span className="ml-1 text-slate-400">[{item.marks}]</span>
@@ -102,7 +104,7 @@ export function WorksheetQuestionCard({
                 ) : (
                   <>
                     <span className="font-semibold text-brand">{o.key})</span>{" "}
-                    <MathText text={o.text} />
+                    <MathText text={o.text} normalizeBare={normalizeBare} />
                   </>
                 )}
               </li>
@@ -116,7 +118,7 @@ export function WorksheetQuestionCard({
             {content.correctOption ? (
               <span className="font-semibold">{content.correctOption}</span>
             ) : (
-              <MathText text={content.answer ?? "—"} />
+              <MathText text={content.answer ?? "—"} normalizeBare={normalizeBare} />
             )}
           </p>
         )}

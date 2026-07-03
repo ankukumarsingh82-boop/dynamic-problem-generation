@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
-import { KATEX_MACROS, normalizeMathDelimiters } from "@/lib/math/normalize-latex";
+import { KATEX_MACROS, normalizeReferenceMath, unescapeLlmLineBreaks } from "@/lib/math/normalize-latex";
+import { normalizeSolutionText } from "@/lib/math/normalize-solution";
 
 const KATEX_BASE = {
   throwOnError: false,
@@ -10,16 +12,21 @@ const KATEX_BASE = {
   macros: KATEX_MACROS,
 };
 
+function sanitizeMathInner(tex: string): string {
+  return tex.replace(/\$/g, "").trim();
+}
+
 function renderTex(tex: string, displayMode: boolean): string {
+  const cleaned = sanitizeMathInner(tex);
   try {
-    return katex.renderToString(tex, { ...KATEX_BASE, displayMode });
+    return katex.renderToString(cleaned, { ...KATEX_BASE, displayMode });
   } catch {
     return tex;
   }
 }
 
 function renderPlain(text: string): string {
-  return text
+  return unescapeLlmLineBreaks(text)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -87,13 +94,29 @@ export function splitMathSegments(text: string): string[] {
 export function MathText({
   text,
   className,
+  /** Use for LLM-generated stems with undelimited LaTeX (cases, frac, etc.). */
+  normalizeBare = false,
 }: {
   text: string;
   className?: string;
+  normalizeBare?: boolean;
 }) {
-  const normalized = normalizeMathDelimiters(text);
-  const parts = splitMathSegments(normalized);
-  const html = parts.map(renderSegment).join("");
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const html = useMemo(() => {
+    if (!mounted) return null;
+    const normalized = normalizeBare ? normalizeSolutionText(text) : normalizeReferenceMath(text);
+    const parts = splitMathSegments(normalized);
+    return parts.map(renderSegment).join("");
+  }, [text, mounted, normalizeBare]);
+
+  if (!html) {
+    return <span className={className}>{text}</span>;
+  }
 
   return (
     <span

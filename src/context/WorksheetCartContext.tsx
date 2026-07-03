@@ -12,10 +12,12 @@ import type { WorksheetQuestionSnapshot } from "@/types/worksheet";
 
 const STORAGE_KEY = "vedora-worksheet-cart";
 
+export type WorksheetInsertPosition = "start" | "end";
+
 interface WorksheetCartContextValue {
   items: WorksheetQuestionSnapshot[];
   isSelected: (id: string) => boolean;
-  toggle: (snapshot: WorksheetQuestionSnapshot) => void;
+  toggle: (snapshot: WorksheetQuestionSnapshot, position?: WorksheetInsertPosition) => void;
   remove: (id: string) => void;
   clear: () => void;
 }
@@ -53,13 +55,16 @@ export function WorksheetCartProvider({ children }: { children: React.ReactNode 
     [items]
   );
 
-  const toggle = useCallback((snapshot: WorksheetQuestionSnapshot) => {
-    setItems((prev) => {
-      const exists = prev.some((i) => i.id === snapshot.id);
-      if (exists) return prev.filter((i) => i.id !== snapshot.id);
-      return [...prev, snapshot];
-    });
-  }, []);
+  const toggle = useCallback(
+    (snapshot: WorksheetQuestionSnapshot, position: WorksheetInsertPosition = "end") => {
+      setItems((prev) => {
+        const exists = prev.some((i) => i.id === snapshot.id);
+        if (exists) return prev.filter((i) => i.id !== snapshot.id);
+        return position === "start" ? [snapshot, ...prev] : [...prev, snapshot];
+      });
+    },
+    []
+  );
 
   const remove = useCallback((id: string) => {
     setItems((prev) => prev.filter((i) => i.id !== id));

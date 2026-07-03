@@ -1,10 +1,10 @@
-import { normalizeMathDelimiters } from "@/lib/math/normalize-latex";
+import { normalizeReferenceMath } from "@/lib/math/normalize-latex";
 
 const SEGMENT_RE = /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g;
 
 /** Truncate preview text without splitting $...$ / $$...$$ blocks (keeps KaTeX valid). */
 export function truncateMathText(text: string, max = 200): string {
-  const normalized = normalizeMathDelimiters(text.trim());
+  const normalized = normalizeReferenceMath(text.trim());
   if (normalized.length <= max) return normalized;
 
   const segments: { kind: "plain" | "math"; value: string }[] = [];
