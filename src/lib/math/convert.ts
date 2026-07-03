@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
-import { noveltyScore } from "@physgen/layer3-engine/path-a/reference-spec";
+import { noveltyScore } from "@/lib/shared/novelty-score";
 import type { GeneratedQuestionDraft, MpgDimensionScores } from "@/generation/types";
 import type { TeacherGenerateForm } from "@/generation/types";
 import type { KbQuestionEnriched } from "@/generation/types";

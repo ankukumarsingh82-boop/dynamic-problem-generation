@@ -11,6 +11,9 @@ node_modules
 .env.*
 !.env.example
 .cursor/
-physgen-engine/
+# Local physgen experiments — layer3-engine is required for CI/build
+physgen-engine/*
+!physgen-engine/layer3-engine/
+!physgen-engine/layer3-engine/**
 tsconfig.tsbuildinfo
 .env*

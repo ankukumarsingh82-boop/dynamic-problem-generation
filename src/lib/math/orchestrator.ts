@@ -34,7 +34,7 @@ import { validateAndRefineMathDraft } from "@/lib/math/validate/wan-router";
 import { listQuestions } from "@/lib/kb/client";
 import { buildReferencePool } from "@/lib/references/reference-pool";
 import { saveGenerationSession } from "@/lib/db/generation-store";
-import { noveltyScore } from "@physgen/layer3-engine/path-a/reference-spec";
+import { noveltyScore } from "@/lib/shared/novelty-score";
 import type { GeneratedQuestionDraft } from "@/generation/types";
 import type { MathGenerateResponse, MathGeneratedQuestion } from "@/math/types";
 

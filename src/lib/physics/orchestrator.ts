@@ -36,7 +36,7 @@ import {
   scoreGeneratedRgd,
 } from "@/lib/physics/rgd";
 import type { ReasoningGraph } from "@/lib/physics/rgd";
-import { noveltyScore } from "@physgen/layer3-engine/path-a/index";
+import { noveltyScore } from "@/lib/shared/novelty-score";
 
 const MAX_RETRIES = parseInt(process.env.PHYSICS_GENERATION_MAX_RETRIES ?? "3", 10);
 

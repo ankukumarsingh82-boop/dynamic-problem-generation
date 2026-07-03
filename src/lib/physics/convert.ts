@@ -13,7 +13,7 @@ import type {
   RgdValidationSummary,
 } from "@/physics/types";
 import type { PhysicsReference } from "@/lib/physics/reference-pool";
-import { noveltyScore } from "@physgen/layer3-engine/path-a/reference-spec";
+import { noveltyScore } from "@/lib/shared/novelty-score";
 
 function mpgToPhysics(scores: MpgDimensionScores | null): PhysicsMpgScores | null {
   if (!scores) return null;
