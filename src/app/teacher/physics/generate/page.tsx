@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { PhysicsDifficulty, PhysicsExamTier } from "@/physics/types";
 import type { UploadedReference } from "@/generation/types";
 import { TeacherShell } from "@/components/teacher/TeacherShell";
+import {
+  GenerationQueueDock,
+  GenerationQueuePanel,
+} from "@/components/generate/GenerationLivePanel";
 import { PhysicsGeneratedCard } from "@/components/physics/PhysicsGeneratedCard";
 import { ReferenceUpload } from "@/components/generate/ReferenceUpload";
 import { UploadedReferenceList } from "@/components/generate/UploadedReferenceList";
@@ -36,7 +40,22 @@ export default function PhysicsGeneratePage() {
     mutations: { target: true, world: true, constraint: false, representation: false },
   });
 
-  const { generate, loading, error, result } = usePhysicsGenerate();
+  const {
+    generate,
+    loading,
+    activeLoading,
+    error,
+    sessionResults,
+    runs,
+    focusedRunId,
+    queuePanelOpen,
+    openQueuePanel,
+    focusRun,
+    closeQueuePanel,
+    continueInBackground,
+    dismissRun,
+  } = usePhysicsGenerate();
+  const resultsRef = useRef<HTMLElement | null>(null);
 
   const selectedReferenceCount =
     pinnedIds.length > 0
@@ -134,9 +153,9 @@ export default function PhysicsGeneratePage() {
         </div>
       </section>
 
-      <PhysicsDirectivePanel directive={directive} onChange={setDirective} disabled={loading} />
+      <PhysicsDirectivePanel directive={directive} onChange={setDirective} />
 
-      <PhysicsRgdPanel rgd={rgd} onChange={setRgd} disabled={loading} />
+      <PhysicsRgdPanel rgd={rgd} onChange={setRgd} />
 
       <ReferenceUpload
         subject="physics"
@@ -148,7 +167,6 @@ export default function PhysicsGeneratePage() {
           setUploadedReferences([]);
           setPinnedIds((prev) => prev.filter((id) => !id.startsWith(UPLOAD_REFERENCE_PREFIX)));
         }}
-        disabled={loading}
       />
 
       {uploadedReferences.length > 0 && (
@@ -185,63 +203,85 @@ export default function PhysicsGeneratePage() {
         />
         <button
           type="button"
-          disabled={loading}
           onClick={handleGenerate}
-          className="w-full rounded-xl bg-brand px-6 py-3 font-semibold text-white shadow hover:opacity-90 disabled:opacity-50 sm:w-auto sm:min-w-[14rem]"
+          className="w-full rounded-xl bg-brand px-6 py-3 font-semibold text-white shadow hover:opacity-90 sm:w-auto sm:min-w-[14rem]"
         >
-          {loading ? "Generating…" : `Generate ${count} physics question(s)`}
+          {activeLoading ? "Generating…" : `Generate ${count} physics question(s)`}
         </button>
       </section>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
-      {result && (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">
-              Generated ({result.generated.length}/{count})
-            </h2>
-            <span className="text-xs text-slate-500">
-              {result.elapsedMs}ms · {result.referencesUsed.length} reference
-              {result.referencesUsed.length === 1 ? "" : "s"} used
-            </span>
-          </div>
+      {sessionResults.length > 0 && (
+        <section ref={resultsRef} className="space-y-8">
+          {sessionResults.map((entry) => (
+            <div key={entry.id} className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold">
+                  Generated ({entry.response.generated.length}/{entry.questionCount})
+                </h2>
+                <span className="text-xs text-slate-500">
+                  {entry.response.elapsedMs}ms · {entry.response.referencesUsed.length} reference
+                  {entry.response.referencesUsed.length === 1 ? "" : "s"} used
+                </span>
+              </div>
 
-          {result.referencesUsed.length > 0 && (
-            <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
-              <p className="font-medium text-slate-700">References used for this run</p>
-              <ul className="mt-2 space-y-1 text-xs text-slate-600">
-                {result.referencesUsed.map((r) => (
-                  <li key={r.id}>
-                    <span className="font-medium text-brand">{r.source}</span> · {r.label} ·{" "}
-                    <span className="text-slate-500">{r.id}</span>
-                  </li>
-                ))}
-              </ul>
+              {entry.response.referencesUsed.length > 0 && (
+                <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
+                  <p className="font-medium text-slate-700">References used for this run</p>
+                  <ul className="mt-2 space-y-1 text-xs text-slate-600">
+                    {entry.response.referencesUsed.map((r) => (
+                      <li key={r.id}>
+                        <span className="font-medium text-brand">{r.source}</span> · {r.label} ·{" "}
+                        <span className="text-slate-500">{r.id}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {entry.response.generated.map((q, i) => (
+                <PhysicsGeneratedCard
+                  key={`${entry.id}-${q.id}`}
+                  q={q}
+                  cartSnapshot={fromPhysicsGenerated(q, entry.response.sessionId, i)}
+                />
+              ))}
+
+              {entry.response.failedCount > 0 && (
+                <p className="text-sm text-amber-700">
+                  {entry.response.failedCount} generation attempt(s) did not produce a valid question.
+                </p>
+              )}
+
+              {entry.response.generated.length === 0 && entry.response.lastError && (
+                <details className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                  <summary className="cursor-pointer font-medium">Validation details</summary>
+                  <p className="mt-2 whitespace-pre-wrap text-xs">{entry.response.lastError}</p>
+                </details>
+              )}
             </div>
-          )}
-
-          {result.generated.map((q, i) => (
-            <PhysicsGeneratedCard
-              key={q.id}
-              q={q}
-              cartSnapshot={fromPhysicsGenerated(q, result.sessionId, i)}
-            />
           ))}
-
-          {result.failedCount > 0 && (
-            <p className="text-sm text-amber-700">
-              {result.failedCount} generation attempt(s) did not produce a valid question.
-            </p>
-          )}
-
-          {result.generated.length === 0 && result.lastError && (
-            <details className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-              <summary className="cursor-pointer font-medium">Validation details</summary>
-              <p className="mt-2 whitespace-pre-wrap text-xs">{result.lastError}</p>
-            </details>
-          )}
         </section>
+      )}
+
+      <GenerationQueuePanel
+        open={queuePanelOpen}
+        runs={runs}
+        focusedRunId={focusedRunId}
+        subjectLabel="Physics"
+        onFocusRun={focusRun}
+        onContinueBackground={continueInBackground}
+        onClose={closeQueuePanel}
+        onViewResults={() => {
+          closeQueuePanel();
+          resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+        onDismissRun={dismissRun}
+      />
+
+      {!queuePanelOpen && runs.length > 0 && (
+        <GenerationQueueDock runs={runs} onOpenRun={openQueuePanel} />
       )}
     </TeacherShell>
   );

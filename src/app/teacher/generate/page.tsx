@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import type { Difficulty, QuestionTypeFilter, UploadedReference } from "@/generation/types";
 import { BookSelect } from "@/components/generate/BookSelect";
 import { ChapterSelect } from "@/components/generate/ChapterSelect";
 import { CountInput } from "@/components/generate/CountInput";
 import { DifficultyPicker } from "@/components/generate/DifficultyPicker";
-import { GenerateButton } from "@/components/generate/GenerateButton";
+import {
+  GenerationQueueDock,
+  GenerationQueuePanel,
+} from "@/components/generate/GenerationLivePanel";
 import { GeneratedQuestionCard } from "@/components/generate/GeneratedQuestionCard";
 import { MathDirectivePanel } from "@/components/generate/MathDirectivePanel";
 import { MathRgdPanel } from "@/components/generate/MathRgdPanel";
 import { QuestionTypeSelect } from "@/components/generate/QuestionTypeSelect";
-import { ReferenceQuestionList } from "@/components/generate/ReferenceQuestionList";
 import { ReferenceUpload } from "@/components/generate/ReferenceUpload";
 import { UploadedReferenceList } from "@/components/generate/UploadedReferenceList";
 import { TeacherShell } from "@/components/teacher/TeacherShell";
@@ -21,7 +24,6 @@ import { fromMathGeneratedQuestion } from "@/lib/worksheet/normalize";
 import { UPLOAD_REFERENCE_PREFIX } from "@/lib/references/uploaded-to-kb";
 import type { MathTeacherDirective } from "@/lib/math/directive/types";
 import type { MathRgdConfig } from "@/lib/math/rgd/types";
-import { useEffect, useRef, useState } from "react";
 
 const MAX_PINS = 3;
 
@@ -44,7 +46,21 @@ export default function TeacherGeneratePage() {
   });
   const urlParamsApplied = useRef(false);
 
-  const { generate, loading, error, result } = useGenerateQuestions();
+  const {
+    generate,
+    activeLoading,
+    error,
+    sessionResults,
+    runs,
+    focusedRunId,
+    queuePanelOpen,
+    openQueuePanel,
+    focusRun,
+    closeQueuePanel,
+    continueInBackground,
+    dismissRun,
+  } = useGenerateQuestions();
+  const resultsRef = useRef<HTMLElement | null>(null);
 
   const selectedBook = books.find((b) => b.document_id === documentId);
   const chapters = selectedBook?.chapters ?? [];
@@ -136,32 +152,34 @@ export default function TeacherGeneratePage() {
     );
   };
 
-  const clearUploads = () => {
-    setUploadedReferences([]);
-    setPinnedIds((prev) => prev.filter((id) => !id.startsWith(UPLOAD_REFERENCE_PREFIX)));
-  };
-
-  const handleExtracted = (refs: UploadedReference[]) => {
-    setUploadedReferences(refs);
-    setPinnedIds((prev) => {
-      const kbPins = prev.filter((id) => !id.startsWith(UPLOAD_REFERENCE_PREFIX));
-      const keptUploadPins = prev.filter((id) => refs.some((r) => r.id === id));
-      if (keptUploadPins.length) {
-        return [...kbPins, ...keptUploadPins].slice(0, MAX_PINS);
-      }
-      const newUploadPins = refs.map((r) => r.id).slice(0, MAX_PINS - kbPins.length);
-      return [...kbPins, ...newUploadPins].slice(0, MAX_PINS);
+  const handleGenerate = () => {
+    if (!canGenerate) return;
+    void generate({
+      documentId: validDocumentId,
+      chapterNumber: validChapterNumber ?? 1,
+      difficulty,
+      questionType,
+      count,
+      pinnedReferenceIds: pinnedIds.length ? pinnedIds : undefined,
+      uploadedReferences: uploadedReferences.length ? uploadedReferences : undefined,
+      rgd: rgd.enabled ? rgd : undefined,
+      directive,
     });
   };
 
   return (
     <TeacherShell
-      title="Generate Questions"
-      subtitle="Select book, chapter, and filters — generate from KB exemplars and/or your uploaded worksheet."
+      wide
+      title="Generate Math Questions"
+      subtitle="Upload or pin exemplars → profile → LLM generate → self-play → math experts → refine."
       headerExtra={
         <p className="mt-2 text-sm">
-          <Link href="/teacher/kb-picker" className="text-brand hover:underline">
+          <Link href="/teacher/kb-picker" className="text-brand underline">
             Browse full question bank → KB Picker
+          </Link>
+          {" · "}
+          <Link href="/teacher/review" className="text-brand underline">
+            Review math drafts
           </Link>
         </p>
       }
@@ -202,32 +220,37 @@ export default function TeacherGeneratePage() {
         <QuestionTypeSelect value={questionType} onChange={setQuestionType} />
       </section>
 
-      <MathDirectivePanel directive={directive} onChange={setDirective} disabled={loading || booksLoading} />
+      <MathDirectivePanel directive={directive} onChange={setDirective} />
 
-      <MathRgdPanel rgd={rgd} onChange={setRgd} disabled={loading || booksLoading} />
+      <MathRgdPanel rgd={rgd} onChange={setRgd} />
 
       <ReferenceUpload
-        disabled={loading}
-        onExtracted={handleExtracted}
-        onClear={clearUploads}
+        subject="math"
+        onExtracted={(refs) => {
+          setUploadedReferences(refs);
+          setPinnedIds((prev) => {
+            const kbPins = prev.filter((id) => !id.startsWith(UPLOAD_REFERENCE_PREFIX));
+            const keptUploadPins = prev.filter((id) => refs.some((r) => r.id === id));
+            if (keptUploadPins.length) {
+              return [...kbPins, ...keptUploadPins].slice(0, MAX_PINS);
+            }
+            const newUploadPins = refs.map((r) => r.id).slice(0, MAX_PINS - kbPins.length);
+            return [...kbPins, ...newUploadPins].slice(0, MAX_PINS);
+          });
+        }}
+        onClear={() => {
+          setUploadedReferences([]);
+          setPinnedIds((prev) => prev.filter((id) => !id.startsWith(UPLOAD_REFERENCE_PREFIX)));
+        }}
       />
 
-      {documentId && validChapterNumber != null && activeChapters.length > 0 && (
-        <ReferenceQuestionList
-          documentId={validDocumentId}
-          chapterNumber={validChapterNumber}
-          difficulty={difficulty}
-          questionType={questionType}
+      {uploadedReferences.length > 0 && (
+        <UploadedReferenceList
+          references={uploadedReferences}
           pinnedIds={pinnedIds}
           onTogglePin={togglePin}
         />
       )}
-
-      <UploadedReferenceList
-        references={uploadedReferences}
-        pinnedIds={pinnedIds}
-        onTogglePin={togglePin}
-      />
 
       {(pinnedIds.length > 0 || uploadedReferences.length > 0) && (
         <p className="text-center text-xs text-slate-500">
@@ -251,72 +274,90 @@ export default function TeacherGeneratePage() {
         <CountInput
           value={count}
           onChange={setCount}
-          selectedReferenceCount={selectedReferenceCount || undefined}
+          selectedReferenceCount={selectedReferenceCount}
         />
-        <GenerateButton
-          disabled={!canGenerate}
-          loading={loading}
-          count={count}
-          onClick={() => {
-            if (!canGenerate) return;
-            void generate({
-              documentId: validDocumentId,
-              chapterNumber: validChapterNumber ?? 1,
-              difficulty,
-              questionType,
-              count,
-              pinnedReferenceIds: pinnedIds.length ? pinnedIds : undefined,
-              uploadedReferences: uploadedReferences.length ? uploadedReferences : undefined,
-              rgd: rgd.enabled ? rgd : undefined,
-              directive,
-            });
-          }}
-        />
+        <button
+          type="button"
+          onClick={handleGenerate}
+          className="w-full rounded-xl bg-brand px-6 py-3 font-semibold text-white shadow hover:opacity-90 sm:w-auto sm:min-w-[14rem]"
+        >
+          {activeLoading ? "Generating…" : `Generate ${count} math question(s)`}
+        </button>
       </section>
 
-      {!canGenerate && !loading && (
-        <p className="text-center text-xs text-amber-700">
-          {hasUploadedRefs
-            ? null
-            : booksLoading
-              ? "Loading question library…"
-              : booksError
-                ? "Question library unavailable — upload a worksheet to generate from your own references."
-                : !validDocumentId
-                  ? "Select a book to load KB references, or upload a worksheet."
-                  : activeChapters.length === 0
-                    ? "This book has no chapters with questions — pick another book or upload a worksheet."
-                    : validChapterNumber == null
-                      ? "Select a chapter with KB questions, or upload a worksheet."
-                      : null}
-        </p>
-      )}
+      {error && <p className="text-sm text-red-600">{error}</p>}
 
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {sessionResults.length > 0 && (
+        <section ref={resultsRef} className="space-y-8">
+          {sessionResults.map((entry) => (
+            <div key={entry.id} className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold">
+                  Generated ({entry.response.generated.length}/{entry.questionCount})
+                </h2>
+                <span className="text-xs text-slate-500">
+                  {entry.response.elapsedMs}ms · {entry.response.referencesUsed.length} reference
+                  {entry.response.referencesUsed.length === 1 ? "" : "s"} used
+                </span>
+              </div>
 
-      {result && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">
-              Generated ({result.generated.length}/{count})
-            </h2>
-            <span className="text-xs text-slate-500">
-              {result.elapsedMs}ms · session {result.sessionId.slice(0, 8)}
-            </span>
-          </div>
-          {result.generated.map((q, i) => (
-            <GeneratedQuestionCard
-              key={i}
-              index={i + 1}
-              question={q}
-              cartSnapshot={fromMathGeneratedQuestion(q, result.sessionId, i)}
-            />
+              {entry.response.referencesUsed.length > 0 && (
+                <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
+                  <p className="font-medium text-slate-700">References used for this run</p>
+                  <ul className="mt-2 space-y-1 text-xs text-slate-600">
+                    {entry.response.referencesUsed.map((r) => (
+                      <li key={r.id}>
+                        <span className="font-medium text-brand">{r.source}</span> · {r.label} ·{" "}
+                        <span className="text-slate-500">{r.id}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {entry.response.generated.map((q, i) => (
+                <GeneratedQuestionCard
+                  key={`${entry.id}-${i}`}
+                  index={i + 1}
+                  question={q}
+                  cartSnapshot={fromMathGeneratedQuestion(q, entry.response.sessionId, i)}
+                />
+              ))}
+
+              {entry.response.failedCount > 0 && (
+                <p className="text-sm text-amber-700">
+                  {entry.response.failedCount} generation attempt(s) did not produce a valid question.
+                </p>
+              )}
+
+              {entry.response.generated.length === 0 && entry.response.lastError && (
+                <details className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                  <summary className="cursor-pointer font-medium">Validation details</summary>
+                  <p className="mt-2 whitespace-pre-wrap text-xs">{entry.response.lastError}</p>
+                </details>
+              )}
+            </div>
           ))}
         </section>
+      )}
+
+      <GenerationQueuePanel
+        open={queuePanelOpen}
+        runs={runs}
+        focusedRunId={focusedRunId}
+        subjectLabel="Math"
+        onFocusRun={focusRun}
+        onContinueBackground={continueInBackground}
+        onClose={closeQueuePanel}
+        onViewResults={() => {
+          closeQueuePanel();
+          resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+        onDismissRun={dismissRun}
+      />
+
+      {!queuePanelOpen && runs.length > 0 && (
+        <GenerationQueueDock runs={runs} onOpenRun={openQueuePanel} />
       )}
     </TeacherShell>
   );
