@@ -3,10 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Difficulty, QuestionTypeFilter, UploadedReference } from "@/generation/types";
-import { BookSelect } from "@/components/generate/BookSelect";
-import { ChapterSelect } from "@/components/generate/ChapterSelect";
 import { CountInput } from "@/components/generate/CountInput";
-import { DifficultyPicker } from "@/components/generate/DifficultyPicker";
 import {
   GenerationQueueDock,
   GenerationQueuePanel,
@@ -14,25 +11,34 @@ import {
 import { GeneratedQuestionCard } from "@/components/generate/GeneratedQuestionCard";
 import { MathDirectivePanel } from "@/components/generate/MathDirectivePanel";
 import { MathRgdPanel } from "@/components/generate/MathRgdPanel";
-import { QuestionTypeSelect } from "@/components/generate/QuestionTypeSelect";
 import { ReferenceUpload } from "@/components/generate/ReferenceUpload";
 import { UploadedReferenceList } from "@/components/generate/UploadedReferenceList";
 import { TeacherShell } from "@/components/teacher/TeacherShell";
 import { useGenerateQuestions } from "@/hooks/useGenerateQuestions";
-import { useKbLibrary } from "@/hooks/useKbLibrary";
 import { fromMathGeneratedQuestion } from "@/lib/worksheet/normalize";
-import { UPLOAD_REFERENCE_PREFIX } from "@/lib/references/uploaded-to-kb";
 import type { MathTeacherDirective } from "@/lib/math/directive/types";
 import type { MathRgdConfig } from "@/lib/math/rgd/types";
 
 const MAX_PINS = 3;
 
+const DIFFICULTY_OPTIONS: { value: Difficulty; label: string }[] = [
+  { value: "EASY", label: "Easy" },
+  { value: "MEDIUM", label: "Medium" },
+  { value: "HARD", label: "Hard" },
+  { value: "MIXED", label: "Mixed" },
+];
+
+const QUESTION_TYPE_OPTIONS: { value: QuestionTypeFilter; label: string }[] = [
+  { value: "all", label: "All types" },
+  { value: "mcq", label: "MCQ" },
+  { value: "short_answer", label: "Short answer" },
+  { value: "long_answer", label: "Long answer" },
+  { value: "case_study", label: "Case study" },
+];
+
 export default function TeacherGeneratePage() {
-  const { books, loading: booksLoading, error: booksError } = useKbLibrary();
-  const [documentId, setDocumentId] = useState("");
-  const [chapterNumber, setChapterNumber] = useState<number | null>(null);
-  const [difficulty, setDifficulty] = useState<Difficulty>("MEDIUM");
-  const [questionType, setQuestionType] = useState<QuestionTypeFilter>("all");
+  const [difficulty] = useState<Difficulty>("MEDIUM");
+  const [questionType] = useState<QuestionTypeFilter>("all");
   const [count, setCount] = useState(5);
   const [pinnedIds, setPinnedIds] = useState<string[]>([]);
   const [uploadedReferences, setUploadedReferences] = useState<UploadedReference[]>([]);
@@ -62,74 +68,17 @@ export default function TeacherGeneratePage() {
   } = useGenerateQuestions();
   const resultsRef = useRef<HTMLElement | null>(null);
 
-  const selectedBook = books.find((b) => b.document_id === documentId);
-  const chapters = selectedBook?.chapters ?? [];
-
   useEffect(() => {
     if (urlParamsApplied.current) return;
     const params = new URLSearchParams(window.location.search);
-    const urlDoc = params.get("documentId");
-    const urlChapter = params.get("chapterNumber");
     const urlPin = params.get("pin");
-    if (urlDoc || urlChapter || urlPin) {
+    if (urlPin) {
       urlParamsApplied.current = true;
-      if (urlDoc) setDocumentId(urlDoc);
-      if (urlChapter) {
-        const n = parseInt(urlChapter, 10);
-        if (!Number.isNaN(n)) setChapterNumber(n);
-      }
-      if (urlPin) {
-        setPinnedIds((prev) =>
-          prev.includes(urlPin) ? prev : [...prev, urlPin].slice(0, MAX_PINS)
-        );
-      }
+      setPinnedIds((prev) =>
+        prev.includes(urlPin) ? prev : [...prev, urlPin].slice(0, MAX_PINS)
+      );
     }
   }, []);
-
-  useEffect(() => {
-    if (books.length && !documentId && !urlParamsApplied.current) {
-      setDocumentId(books[0].document_id);
-    }
-  }, [books, documentId]);
-
-  useEffect(() => {
-    if (booksLoading || !books.length) return;
-    if (!documentId || !books.some((b) => b.document_id === documentId)) {
-      setDocumentId(books[0].document_id);
-      setChapterNumber(null);
-    }
-  }, [books, booksLoading, documentId]);
-
-  useEffect(() => {
-    if (booksLoading || !chapters.length) return;
-    if (chapterNumber == null || !chapters.some((c) => c.chapter_number === chapterNumber)) {
-      setChapterNumber(chapters[0].chapter_number);
-    }
-  }, [documentId, chapters, chapterNumber, booksLoading]);
-
-  const hasUploadedRefs =
-    uploadedReferences.length > 0 ||
-    pinnedIds.some((id) => id.startsWith(UPLOAD_REFERENCE_PREFIX));
-
-  const validDocumentId =
-    documentId && books.some((b) => b.document_id === documentId)
-      ? documentId
-      : (books[0]?.document_id ?? "");
-
-  const activeBook = books.find((b) => b.document_id === validDocumentId);
-  const activeChapters = activeBook?.chapters ?? [];
-
-  const validChapterNumber = (() => {
-    if (
-      chapterNumber != null &&
-      activeChapters.some((c) => c.chapter_number === chapterNumber)
-    ) {
-      return chapterNumber;
-    }
-    if (activeChapters.length > 0) return activeChapters[0].chapter_number;
-    if (hasUploadedRefs) return 1;
-    return null;
-  })();
 
   const selectedReferenceCount =
     pinnedIds.length > 0
@@ -138,13 +87,7 @@ export default function TeacherGeneratePage() {
         ? uploadedReferences.length
         : 0;
 
-  const canGenerate =
-    count >= 1 &&
-    (hasUploadedRefs ||
-      (!booksLoading &&
-        Boolean(validDocumentId) &&
-        validChapterNumber != null &&
-        activeChapters.length > 0));
+  const hasReferences = uploadedReferences.length > 0 || pinnedIds.length > 0;
 
   const togglePin = (id: string) => {
     setPinnedIds((prev) =>
@@ -153,10 +96,10 @@ export default function TeacherGeneratePage() {
   };
 
   const handleGenerate = () => {
-    if (!canGenerate) return;
+    if (!hasReferences) return;
     void generate({
-      documentId: validDocumentId,
-      chapterNumber: validChapterNumber ?? 1,
+      documentId: "upload",
+      chapterNumber: 1,
       difficulty,
       questionType,
       count,
@@ -184,40 +127,72 @@ export default function TeacherGeneratePage() {
         </p>
       }
     >
-      {booksError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {booksError}
+      <section className="relative rounded-2xl border border-dashed border-slate-200 bg-slate-50/90 p-5">
+        <span className="absolute right-4 top-4 rounded-full bg-slate-200/90 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          Coming soon
+        </span>
+        <p className="mb-4 pr-28 text-xs text-slate-400">
+          Book, chapter, difficulty, and question-type presets will apply once inline KB selection is ready.
+          Use KB Picker or upload a worksheet below.
+        </p>
+        <div className="pointer-events-none grid gap-4 opacity-50 sm:grid-cols-2">
+          <label className="block text-sm">
+            <span className="font-medium text-slate-500">Book</span>
+            <select
+              className="mt-1 w-full cursor-not-allowed rounded-lg border border-slate-200 bg-white/80 px-3 py-2 text-slate-500"
+              value="ganita-prakash-7"
+              disabled
+              tabIndex={-1}
+              aria-disabled
+            >
+              <option value="ganita-prakash-7">Ganita Prakash (Class 7)</option>
+            </select>
+          </label>
+          <label className="block text-sm">
+            <span className="font-medium text-slate-500">Chapter</span>
+            <select
+              className="mt-1 w-full cursor-not-allowed rounded-lg border border-slate-200 bg-white/80 px-3 py-2 text-slate-500"
+              value="1"
+              disabled
+              tabIndex={-1}
+              aria-disabled
+            >
+              <option value="1">Chapter 1</option>
+            </select>
+          </label>
+          <label className="block text-sm">
+            <span className="font-medium text-slate-500">Difficulty</span>
+            <select
+              className="mt-1 w-full cursor-not-allowed rounded-lg border border-slate-200 bg-white/80 px-3 py-2 text-slate-500"
+              value={difficulty}
+              disabled
+              tabIndex={-1}
+              aria-disabled
+            >
+              {DIFFICULTY_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm">
+            <span className="font-medium text-slate-500">Question type</span>
+            <select
+              className="mt-1 w-full cursor-not-allowed rounded-lg border border-slate-200 bg-white/80 px-3 py-2 text-slate-500"
+              value={questionType}
+              disabled
+              tabIndex={-1}
+              aria-disabled
+            >
+              {QUESTION_TYPE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
-      )}
-
-      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <BookSelect
-          books={books}
-          loading={booksLoading}
-          value={validDocumentId}
-          onChange={(id) => {
-            setDocumentId(id);
-            setChapterNumber(null);
-            setPinnedIds((prev) => prev.filter((pid) => pid.startsWith(UPLOAD_REFERENCE_PREFIX)));
-          }}
-        />
-        <ChapterSelect
-          chapters={activeChapters}
-          loading={booksLoading}
-          disabled={!validDocumentId}
-          value={chapterNumber}
-          onChange={(n) => {
-            setChapterNumber(n);
-            setPinnedIds((prev) => prev.filter((pid) => pid.startsWith(UPLOAD_REFERENCE_PREFIX)));
-          }}
-        />
-        {!booksLoading && activeChapters.length === 0 && hasUploadedRefs && (
-          <p className="text-xs text-violet-700">
-            No KB chapter needed — generation will use your uploaded reference questions.
-          </p>
-        )}
-        <DifficultyPicker value={difficulty} onChange={setDifficulty} />
-        <QuestionTypeSelect value={questionType} onChange={setQuestionType} />
       </section>
 
       <MathDirectivePanel directive={directive} onChange={setDirective} />
@@ -229,18 +204,14 @@ export default function TeacherGeneratePage() {
         onExtracted={(refs) => {
           setUploadedReferences(refs);
           setPinnedIds((prev) => {
-            const kbPins = prev.filter((id) => !id.startsWith(UPLOAD_REFERENCE_PREFIX));
             const keptUploadPins = prev.filter((id) => refs.some((r) => r.id === id));
-            if (keptUploadPins.length) {
-              return [...kbPins, ...keptUploadPins].slice(0, MAX_PINS);
-            }
-            const newUploadPins = refs.map((r) => r.id).slice(0, MAX_PINS - kbPins.length);
-            return [...kbPins, ...newUploadPins].slice(0, MAX_PINS);
+            if (keptUploadPins.length) return keptUploadPins.slice(0, MAX_PINS);
+            return refs.map((r) => r.id).slice(0, MAX_PINS);
           });
         }}
         onClear={() => {
           setUploadedReferences([]);
-          setPinnedIds((prev) => prev.filter((id) => !id.startsWith(UPLOAD_REFERENCE_PREFIX)));
+          setPinnedIds([]);
         }}
       />
 
@@ -284,6 +255,12 @@ export default function TeacherGeneratePage() {
           {activeLoading ? "Generating…" : `Generate ${count} math question(s)`}
         </button>
       </section>
+
+      {!hasReferences && (
+        <p className="text-center text-xs text-slate-500">
+          Upload a worksheet or pin exemplars below to generate questions.
+        </p>
+      )}
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
