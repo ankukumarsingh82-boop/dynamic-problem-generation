@@ -43,7 +43,7 @@ export default function TeacherGeneratePage() {
   const [pinnedIds, setPinnedIds] = useState<string[]>([]);
   const [uploadedReferences, setUploadedReferences] = useState<UploadedReference[]>([]);
   const [rgd, setRgd] = useState<MathRgdConfig>({
-    enabled: false,
+    enabled: true,
     minScore: 3,
     mutations: { target: true, world: true, constraint: false, representation: false },
   });
@@ -54,7 +54,6 @@ export default function TeacherGeneratePage() {
 
   const {
     generate,
-    activeLoading,
     error,
     sessionResults,
     runs,
@@ -114,15 +113,14 @@ export default function TeacherGeneratePage() {
     <TeacherShell
       wide
       title="Generate Math Questions"
-      subtitle="Upload or pin exemplars → profile → LLM generate → self-play → math experts → refine."
       headerExtra={
-        <p className="mt-2 text-sm">
+        <p className="text-xs">
           <Link href="/teacher/kb-picker" className="text-brand underline">
-            Browse full question bank → KB Picker
+            KB Picker
           </Link>
           {" · "}
           <Link href="/teacher/review" className="text-brand underline">
-            Review math drafts
+            Review drafts
           </Link>
         </p>
       }
@@ -252,7 +250,7 @@ export default function TeacherGeneratePage() {
           onClick={handleGenerate}
           className="w-full rounded-xl bg-brand px-6 py-3 font-semibold text-white shadow hover:opacity-90 sm:w-auto sm:min-w-[14rem]"
         >
-          {activeLoading ? "Generating…" : `Generate ${count} math question(s)`}
+          {`Generate ${count} math question(s)`}
         </button>
       </section>
 

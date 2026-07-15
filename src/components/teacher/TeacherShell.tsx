@@ -73,35 +73,40 @@ export function TeacherShell({
           headerTint
         )}
       >
-        <div className="mx-auto max-w-3xl px-6 py-4">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <Link
-              href="/"
-              className="group inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-brand"
-            >
-              <span
-                aria-hidden
-                className="transition-transform group-hover:-translate-x-0.5"
+        <div className="mx-auto max-w-3xl px-4 py-2.5 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              <Link
+                href="/"
+                className="group inline-flex items-center gap-1 text-sm font-medium text-slate-500 transition hover:text-brand"
               >
-                ←
-              </span>
-              <span className="font-semibold text-slate-700 group-hover:text-brand">
-                Vedora
-              </span>
-            </Link>
+                <span
+                  aria-hidden
+                  className="transition-transform group-hover:-translate-x-0.5"
+                >
+                  ←
+                </span>
+                <span className="font-semibold text-slate-700 group-hover:text-brand">
+                  Vedora
+                </span>
+              </Link>
+              <h1 className="truncate text-base font-semibold text-slate-900 sm:text-lg">
+                {title}
+              </h1>
+            </div>
             <nav
-              className="flex flex-wrap items-center gap-2"
+              className="flex flex-wrap items-center gap-1.5"
               aria-label="Teacher navigation"
             >
               {navGroups.map((group, groupIndex) => (
-                <div key={groupIndex} className="flex items-center gap-2">
+                <div key={groupIndex} className="flex items-center gap-1.5">
                   {groupIndex > 0 && (
                     <span
                       aria-hidden
-                      className="hidden h-5 w-px bg-slate-200 sm:block"
+                      className="hidden h-4 w-px bg-slate-200 sm:block"
                     />
                   )}
-                  <div className="flex gap-0.5 rounded-xl border border-slate-200 bg-slate-50/80 p-1">
+                  <div className="flex gap-0.5 rounded-lg border border-slate-200 bg-slate-50/80 p-0.5">
                     {group.tabs.map((tab) => {
                       const active = isTabActive(pathname, tab.href);
                       return (
@@ -109,7 +114,7 @@ export function TeacherShell({
                           key={tab.href}
                           href={tab.href}
                           className={cn(
-                            "rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 sm:px-4 sm:py-2 sm:text-sm",
+                            "rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-200 sm:px-3",
                             active
                               ? cn(
                                   activeModeStyles[tab.mode],
@@ -127,17 +132,20 @@ export function TeacherShell({
               ))}
             </nav>
           </div>
-          <h1 className="text-xl font-bold text-slate-900">{title}</h1>
-          {subtitle && (
-            <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+          {(subtitle || headerExtra) && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+              {subtitle && (
+                <p className="text-xs text-slate-500">{subtitle}</p>
+              )}
+              {headerExtra}
+            </div>
           )}
-          {headerExtra}
         </div>
       </header>
 
       <main
         className={cn(
-          "mx-auto space-y-6 p-6 pb-24",
+          "mx-auto space-y-5 p-4 pb-24 sm:p-6",
           wide ? "max-w-3xl" : "max-w-3xl"
         )}
       >

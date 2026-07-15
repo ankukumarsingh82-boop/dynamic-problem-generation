@@ -326,28 +326,39 @@ export function GenerationQueueDock({
   if (visibleRuns.length === 0) return null;
 
   return createPortal(
-    <div className="fixed bottom-24 right-4 z-[55] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2">
+    <div className="fixed bottom-24 left-4 z-[55] flex flex-col items-start gap-2">
       {visibleRuns.map((run) => {
         const running = run.status === "running";
         const complete = run.status === "complete";
         const failed = run.status === "error";
+
+        const label = running
+          ? visibleRuns.length > 1
+            ? `#${run.queueIndex} working`
+            : "Working…"
+          : complete
+            ? visibleRuns.length > 1
+              ? `#${run.queueIndex} ready`
+              : "Ready"
+            : visibleRuns.length > 1
+              ? `#${run.queueIndex} failed`
+              : "Failed";
 
         return (
           <button
             key={run.id}
             type="button"
             onClick={() => onOpenRun(run.id)}
+            title="Open live process"
             className={cn(
-              "flex items-center gap-2 rounded-full px-4 py-3 text-left text-sm font-semibold shadow-xl transition hover:scale-[1.02]",
-              running && "animate-pulse bg-brand text-white",
-              complete && "bg-green-600 text-white",
-              failed && "bg-red-600 text-white"
+              "inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold shadow-lg transition hover:scale-[1.03]",
+              running && "animate-pulse bg-amber-500 text-white",
+              complete && "bg-emerald-600 text-white",
+              failed && "bg-rose-600 text-white"
             )}
           >
-            <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-white/90" />
-            <span className="min-w-0 flex-1 truncate">
-              #{run.queueIndex} · {runStatusLabel(run)} · See live process
-            </span>
+            <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-white/90" />
+            {label}
           </button>
         );
       })}

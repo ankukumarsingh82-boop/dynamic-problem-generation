@@ -35,15 +35,13 @@ export default function PhysicsGeneratePage() {
     surfaceStyle: "compact",
   });
   const [rgd, setRgd] = useState<PhysicsRgdConfig>({
-    enabled: false,
+    enabled: true,
     minScore: 3,
     mutations: { target: true, world: true, constraint: false, representation: false },
   });
 
   const {
     generate,
-    loading,
-    activeLoading,
     error,
     sessionResults,
     runs,
@@ -87,11 +85,10 @@ export default function PhysicsGeneratePage() {
     <TeacherShell
       wide
       title="Generate Physics Questions"
-      subtitle="Upload or pin exemplars → profile → LLM generate → self-play → physics experts → refine (Wan pipeline)."
       headerExtra={
-        <p className="mt-2 text-sm">
+        <p className="text-xs">
           <Link href="/teacher/physics/review" className="text-brand underline">
-            Review physics drafts
+            Review drafts
           </Link>
         </p>
       }
@@ -206,7 +203,7 @@ export default function PhysicsGeneratePage() {
           onClick={handleGenerate}
           className="w-full rounded-xl bg-brand px-6 py-3 font-semibold text-white shadow hover:opacity-90 sm:w-auto sm:min-w-[14rem]"
         >
-          {activeLoading ? "Generating…" : `Generate ${count} physics question(s)`}
+          {`Generate ${count} physics question(s)`}
         </button>
       </section>
 

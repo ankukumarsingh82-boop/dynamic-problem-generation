@@ -20,9 +20,9 @@ export function MathRgdPanel({
         <div>
           <h2 className="text-sm font-semibold text-slate-800">Reasoning Graph Diversity (RGD)</h2>
           <p className="mt-1 text-xs text-slate-600">
-            Off by default — same reasoning path as exemplar. When on, generates questions that
-            require a <span className="font-medium">different solution chain</span> while testing the
-            same concepts. Slower (~2×).
+            On by default — generates questions that require a{" "}
+            <span className="font-medium">different solution chain</span> while testing the same
+            concepts. Slower (~2×). Turn off to match the exemplar reasoning path.
           </p>
         </div>
         <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
